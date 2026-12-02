@@ -1,1 +1,3 @@
-abcdefghijklmnopqrstuvwxyz
+pydantic>=2,<3
+pytest
+tzdata

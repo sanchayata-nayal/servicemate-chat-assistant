@@ -1,0 +1,129 @@
+{
+  "scenario": "three_failure_stop",
+  "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+  "script": [
+    true,
+    true,
+    true,
+    false
+  ],
+  "result": {
+    "status": "CIRCUIT_OPEN",
+    "message": "Backend failed three consecutive times. Further attempts stopped.",
+    "data": {
+      "tool_name": "book_room",
+      "attempts": 3,
+      "consecutive_failures": 3
+    }
+  },
+  "statistics": {
+    "configured_probability": 0.2,
+    "mode": "scripted",
+    "total_attempts": 3,
+    "injected_failures": 3,
+    "observed_failure_rate": 1.0
+  },
+  "workflow": {
+    "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+    "failure_counts": {
+      "book_room": 3
+    },
+    "open_circuits": [
+      "book_room"
+    ],
+    "attempt_counts": {
+      "book_room": 3
+    },
+    "trace": [
+      {
+        "timestamp": "2026-12-01T19:06:29.382640+00:00",
+        "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+        "tool_name": "book_room",
+        "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+        "event": "ATTEMPT",
+        "attempt": 1,
+        "status": "TEMPORARY_FAILURE",
+        "injected": true,
+        "consecutive_failures": 1,
+        "delay_seconds": 0
+      },
+      {
+        "timestamp": "2026-12-01T19:06:29.382693+00:00",
+        "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+        "tool_name": "book_room",
+        "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+        "event": "RETRY_WAIT",
+        "attempt": 1,
+        "status": "TEMPORARY_FAILURE",
+        "injected": false,
+        "consecutive_failures": 1,
+        "delay_seconds": 0.15
+      },
+      {
+        "timestamp": "2026-12-01T19:06:29.533092+00:00",
+        "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+        "tool_name": "book_room",
+        "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+        "event": "ATTEMPT",
+        "attempt": 2,
+        "status": "TEMPORARY_FAILURE",
+        "injected": true,
+        "consecutive_failures": 2,
+        "delay_seconds": 0
+      },
+      {
+        "timestamp": "2026-12-01T19:06:29.533211+00:00",
+        "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+        "tool_name": "book_room",
+        "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+        "event": "RETRY_WAIT",
+        "attempt": 2,
+        "status": "TEMPORARY_FAILURE",
+        "injected": false,
+        "consecutive_failures": 2,
+        "delay_seconds": 0.3
+      },
+      {
+        "timestamp": "2026-12-01T19:06:29.836052+00:00",
+        "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+        "tool_name": "book_room",
+        "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+        "event": "ATTEMPT",
+        "attempt": 3,
+        "status": "TEMPORARY_FAILURE",
+        "injected": true,
+        "consecutive_failures": 3,
+        "delay_seconds": 0
+      },
+      {
+        "timestamp": "2026-12-01T19:06:29.836204+00:00",
+        "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+        "tool_name": "book_room",
+        "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+        "event": "CIRCUIT_OPENED",
+        "attempt": 3,
+        "status": "CIRCUIT_OPEN",
+        "injected": false,
+        "consecutive_failures": 3,
+        "delay_seconds": 0
+      },
+      {
+        "timestamp": "2026-12-01T19:06:29.841745+00:00",
+        "workflow_id": "06263a44-2b6b-46c4-b871-db75eaf2cfc9",
+        "tool_name": "book_room",
+        "action_id": "917ae692-b85b-40a7-a766-27f8bd0f6855",
+        "event": "BLOCKED",
+        "attempt": null,
+        "status": "CIRCUIT_OPEN",
+        "injected": false,
+        "consecutive_failures": 3,
+        "delay_seconds": 0
+      }
+    ]
+  },
+  "backend_calls": 0,
+  "booking_count": 0,
+  "receipt_count": 0,
+  "booking_rows": [],
+  "receipt_rows": []
+}

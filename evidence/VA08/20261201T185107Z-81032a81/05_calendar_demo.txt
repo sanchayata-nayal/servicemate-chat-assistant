@@ -1,0 +1,156 @@
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpszeyjh0q\normal_booking.db
+
+============================================================
+SCENARIO: normal_booking
+ACTION ID: 6094478c-429a-4549-a3e8-bd560ba3ac16
+============================================================
+Booking status: SUCCESS
+Export status: SUCCESS
+{
+  "status": "SUCCESS",
+  "message": "Calendar file generated successfully.",
+  "data": {
+    "exported": true,
+    "verified": true,
+    "booking_id": "BK-9ba5770d5e664f5dbaa2e5b2cd31eee7",
+    "action_id": "6094478c-429a-4549-a3e8-bd560ba3ac16",
+    "room_name": "Kaveri",
+    "booking_date": "2026-12-03",
+    "start_time": "11:00",
+    "end_time": "12:00",
+    "calendar_uid": "booking-BK-9ba5770d5e664f5dbaa2e5b2cd31eee7@servicemate.local",
+    "file_name": "booking_BK-9ba5770d5e664f5dbaa2e5b2cd31eee7.ics",
+    "file_path": "C:\\Users\\Vamsi M Pandyaram\\Downloads\\ServiceMate_Vamsi\\exports\\va07_demo\\normal_booking\\booking_BK-9ba5770d5e664f5dbaa2e5b2cd31eee7.ics",
+    "mime_type": "text/calendar"
+  }
+}
+Bookings before export: 1
+Bookings after export: 1
+
+CALENDAR CONTENTS
+UID: booking-BK-9ba5770d5e664f5dbaa2e5b2cd31eee7@servicemate.local
+Title: Meeting room booking - Kaveri
+Location: Kaveri, Floor 3
+Start UTC: 2026-12-03 05:30:00+00:00
+End UTC: 2026-12-03 06:30:00+00:00
+Status: CONFIRMED
+Description: ServiceMate - Group 111
+Booking ID: BK-9ba5770d5e664f5dbaa2e5b2cd31eee7
+Room: Kaveri
+Floor: 3
+Room capacity: 8
+Equipment: Projector,VC
+Booking status: CONFIRMED
+Database unchanged: True
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpszeyjh0q\unconfirmed_booking.db
+
+============================================================
+SCENARIO: unconfirmed_booking
+ACTION ID: 11f32054-4dc0-48dc-a80e-d7f16419032e
+============================================================
+Booking status: INVALID_INPUT
+Export status: INVALID_INPUT
+{
+  "status": "INVALID_INPUT",
+  "message": "Calendar export unavailable because the booking was not successfully verified.",
+  "data": {
+    "exported": false
+  }
+}
+Bookings before export: 0
+Bookings after export: 0
+Database unchanged: True
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpszeyjh0q\failed_booking.db
+
+============================================================
+SCENARIO: failed_booking
+ACTION ID: 43d082f0-c687-4782-b9a1-72e42565f1bf
+============================================================
+Booking status: TEMPORARY_FAILURE
+Export status: TEMPORARY_FAILURE
+{
+  "status": "TEMPORARY_FAILURE",
+  "message": "Calendar export unavailable because the booking was not successfully verified.",
+  "data": {
+    "exported": false
+  }
+}
+Bookings before export: 0
+Bookings after export: 0
+Database unchanged: True
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpszeyjh0q\cancelled_booking.db
+
+============================================================
+SCENARIO: cancelled_booking
+ACTION ID: b1afec44-c21a-4aad-bbc9-bdf9b4fa8e99
+============================================================
+Booking status: SUCCESS
+Export status: CONFLICT
+{
+  "status": "CONFLICT",
+  "message": "The booking is no longer active. Calendar export is unavailable.",
+  "data": {
+    "exported": false
+  }
+}
+Bookings before export: 1
+Bookings after export: 1
+Database unchanged: True
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpszeyjh0q\reconciled_booking.db
+
+============================================================
+SCENARIO: reconciled_booking
+ACTION ID: 2edf0081-1994-4b0e-a92d-204bcf087230
+============================================================
+Booking status: SUCCESS
+Export status: SUCCESS
+{
+  "status": "SUCCESS",
+  "message": "Calendar file generated successfully.",
+  "data": {
+    "exported": true,
+    "verified": true,
+    "booking_id": "BK-960f69ea28994893b8c1510819530366",
+    "action_id": "2edf0081-1994-4b0e-a92d-204bcf087230",
+    "room_name": "Kaveri",
+    "booking_date": "2026-12-03",
+    "start_time": "11:00",
+    "end_time": "12:00",
+    "calendar_uid": "booking-BK-960f69ea28994893b8c1510819530366@servicemate.local",
+    "file_name": "booking_BK-960f69ea28994893b8c1510819530366.ics",
+    "file_path": "C:\\Users\\Vamsi M Pandyaram\\Downloads\\ServiceMate_Vamsi\\exports\\va07_demo\\reconciled_booking\\booking_BK-960f69ea28994893b8c1510819530366.ics",
+    "mime_type": "text/calendar"
+  }
+}
+Bookings before export: 1
+Bookings after export: 1
+
+CALENDAR CONTENTS
+UID: booking-BK-960f69ea28994893b8c1510819530366@servicemate.local
+Title: Meeting room booking - Kaveri
+Location: Kaveri, Floor 3
+Start UTC: 2026-12-03 05:30:00+00:00
+End UTC: 2026-12-03 06:30:00+00:00
+Status: CONFIRMED
+Description: ServiceMate - Group 111
+Booking ID: BK-960f69ea28994893b8c1510819530366
+Room: Kaveri
+Floor: 3
+Room capacity: 8
+Equipment: Projector,VC
+Booking status: CONFIRMED
+Database unchanged: True
+SCENARIO PASSED
+
+============================================================
+ALL 5 VA07 SCENARIOS PASSED
+============================================================

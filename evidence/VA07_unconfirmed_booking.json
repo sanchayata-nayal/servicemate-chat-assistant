@@ -1,0 +1,19 @@
+{
+  "scenario": "unconfirmed_booking",
+  "action_id": "5f2a20c4-d6eb-419b-8f0c-58e60a4dcd9a",
+  "booking_result": {
+    "status": "INVALID_INPUT",
+    "message": "Booking not confirmed.",
+    "data": {}
+  },
+  "export_result": {
+    "status": "INVALID_INPUT",
+    "message": "Calendar export unavailable because the booking was not successfully verified.",
+    "data": {
+      "exported": false
+    }
+  },
+  "database_unchanged": true,
+  "bookings_before": 0,
+  "bookings_after": 0
+}

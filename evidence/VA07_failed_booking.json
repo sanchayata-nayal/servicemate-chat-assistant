@@ -1,0 +1,19 @@
+{
+  "scenario": "failed_booking",
+  "action_id": "fad67a22-778b-47cc-9ca4-a2c2744886bc",
+  "booking_result": {
+    "status": "TEMPORARY_FAILURE",
+    "message": "Simulated backend failure.",
+    "data": {}
+  },
+  "export_result": {
+    "status": "TEMPORARY_FAILURE",
+    "message": "Calendar export unavailable because the booking was not successfully verified.",
+    "data": {
+      "exported": false
+    }
+  },
+  "database_unchanged": true,
+  "bookings_before": 0,
+  "bookings_after": 0
+}

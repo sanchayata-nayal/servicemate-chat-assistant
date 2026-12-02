@@ -1,0 +1,74 @@
+{
+  "scenario": "immediate_success",
+  "action_id": "2a38187e-81fa-48bc-ba16-8ef672f97069",
+  "script": [
+    false
+  ],
+  "result": {
+    "status": "SUCCESS",
+    "message": "Room booked successfully.",
+    "data": {
+      "booking_id": "BK-ad69edd4c8654f40bb0bb7630805817e",
+      "action_id": "2a38187e-81fa-48bc-ba16-8ef672f97069",
+      "employee_id": "EMP101",
+      "room_name": "Kaveri",
+      "booking_date": "2026-12-03",
+      "start_time": "11:00",
+      "end_time": "12:00"
+    }
+  },
+  "statistics": {
+    "configured_probability": 0.2,
+    "mode": "scripted",
+    "total_attempts": 1,
+    "injected_failures": 0,
+    "observed_failure_rate": 0.0
+  },
+  "workflow": {
+    "workflow_id": "3e7c4c59-aa31-4024-868d-ca823bf1e4df",
+    "failure_counts": {
+      "book_room": 0
+    },
+    "open_circuits": [],
+    "attempt_counts": {
+      "book_room": 1
+    },
+    "trace": [
+      {
+        "timestamp": "2026-12-01T19:06:28.691115+00:00",
+        "workflow_id": "3e7c4c59-aa31-4024-868d-ca823bf1e4df",
+        "tool_name": "book_room",
+        "action_id": "2a38187e-81fa-48bc-ba16-8ef672f97069",
+        "event": "ATTEMPT",
+        "attempt": 1,
+        "status": "SUCCESS",
+        "injected": false,
+        "consecutive_failures": 0,
+        "delay_seconds": 0
+      }
+    ]
+  },
+  "backend_calls": 1,
+  "booking_count": 1,
+  "receipt_count": 1,
+  "booking_rows": [
+    {
+      "booking_id": "BK-ad69edd4c8654f40bb0bb7630805817e",
+      "employee_id": "EMP101",
+      "room_id": 1,
+      "booking_date": "2026-12-03",
+      "start_time": "11:00",
+      "end_time": "12:00",
+      "status": "CONFIRMED"
+    }
+  ],
+  "receipt_rows": [
+    {
+      "action_id": "2a38187e-81fa-48bc-ba16-8ef672f97069",
+      "employee_id": "EMP101",
+      "tool_name": "book_room",
+      "payload_hash": "1307d5328b8da36f233f63af44f7901f4a04cca4baa49fb2378246f037bd41ec",
+      "result_json": "{\"status\":\"SUCCESS\",\"message\":\"Room booked successfully.\",\"data\":{\"booking_id\":\"BK-ad69edd4c8654f40bb0bb7630805817e\",\"action_id\":\"2a38187e-81fa-48bc-ba16-8ef672f97069\",\"employee_id\":\"EMP101\",\"room_name\":\"Kaveri\",\"booking_date\":\"2026-12-03\",\"start_time\":\"11:00\",\"end_time\":\"12:00\"}}"
+    }
+  ]
+}

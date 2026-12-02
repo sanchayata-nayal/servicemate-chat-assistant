@@ -1,0 +1,144 @@
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmplm8c7u23\immediate_success.db
+
+============================================================
+SCENARIO: immediate_success
+WORKFLOW ID: 4e8c96f0-ebd8-4726-9554-d5e5eaac0d1e
+ACTION ID: 7f646174-592d-40d3-9f3c-e030d7bfcdd6
+SCRIPT: [False]
+============================================================
+ATTEMPT | Attempt: 1 | Status: SUCCESS | Failures: 0 | Delay: 0
+
+FINAL RESULT
+{
+  "status": "SUCCESS",
+  "message": "Room booked successfully.",
+  "data": {
+    "booking_id": "BK-f39fc03391694c91a9999073fcf3a7a9",
+    "action_id": "7f646174-592d-40d3-9f3c-e030d7bfcdd6",
+    "employee_id": "EMP101",
+    "room_name": "Kaveri",
+    "booking_date": "2026-12-03",
+    "start_time": "11:00",
+    "end_time": "12:00"
+  }
+}
+Total attempts: 1
+Actual backend calls: 1
+Saved bookings: 1
+Saved receipts: 1
+Failure counter: 0
+Circuit open: False
+BOOKING ROW: {'booking_id': 'BK-f39fc03391694c91a9999073fcf3a7a9', 'employee_id': 'EMP101', 'room_id': 1, 'booking_date': '2026-12-03', 'start_time': '11:00', 'end_time': '12:00', 'status': 'CONFIRMED'}
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA05_immediate_success.json
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmplm8c7u23\one_failure_recovery.db
+
+============================================================
+SCENARIO: one_failure_recovery
+WORKFLOW ID: b66cd2a6-b4fb-4f94-b215-53331794ccd5
+ACTION ID: a28d002a-62be-4fdf-943c-cd05b56bb0e6
+SCRIPT: [True, False]
+============================================================
+ATTEMPT | Attempt: 1 | Status: TEMPORARY_FAILURE | Failures: 1 | Delay: 0
+RETRY_WAIT | Attempt: 1 | Status: TEMPORARY_FAILURE | Failures: 1 | Delay: 0.15
+ATTEMPT | Attempt: 2 | Status: SUCCESS | Failures: 0 | Delay: 0
+
+FINAL RESULT
+{
+  "status": "SUCCESS",
+  "message": "Room booked successfully.",
+  "data": {
+    "booking_id": "BK-4b4d10f9330b469c9822fed53229a1f3",
+    "action_id": "a28d002a-62be-4fdf-943c-cd05b56bb0e6",
+    "employee_id": "EMP101",
+    "room_name": "Kaveri",
+    "booking_date": "2026-12-03",
+    "start_time": "11:00",
+    "end_time": "12:00"
+  }
+}
+Total attempts: 2
+Actual backend calls: 1
+Saved bookings: 1
+Saved receipts: 1
+Failure counter: 0
+Circuit open: False
+BOOKING ROW: {'booking_id': 'BK-4b4d10f9330b469c9822fed53229a1f3', 'employee_id': 'EMP101', 'room_id': 1, 'booking_date': '2026-12-03', 'start_time': '11:00', 'end_time': '12:00', 'status': 'CONFIRMED'}
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA05_one_failure_recovery.json
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmplm8c7u23\two_failure_recovery.db
+
+============================================================
+SCENARIO: two_failure_recovery
+WORKFLOW ID: 2800f45f-2a49-4350-9cb8-8e448c26dd02
+ACTION ID: f5192cf5-c430-4a7f-8079-0155cc564aa9
+SCRIPT: [True, True, False]
+============================================================
+ATTEMPT | Attempt: 1 | Status: TEMPORARY_FAILURE | Failures: 1 | Delay: 0
+RETRY_WAIT | Attempt: 1 | Status: TEMPORARY_FAILURE | Failures: 1 | Delay: 0.15
+ATTEMPT | Attempt: 2 | Status: TEMPORARY_FAILURE | Failures: 2 | Delay: 0
+RETRY_WAIT | Attempt: 2 | Status: TEMPORARY_FAILURE | Failures: 2 | Delay: 0.3
+ATTEMPT | Attempt: 3 | Status: SUCCESS | Failures: 0 | Delay: 0
+
+FINAL RESULT
+{
+  "status": "SUCCESS",
+  "message": "Room booked successfully.",
+  "data": {
+    "booking_id": "BK-01472097d8814928a6e9e2c06f76adcc",
+    "action_id": "f5192cf5-c430-4a7f-8079-0155cc564aa9",
+    "employee_id": "EMP101",
+    "room_name": "Kaveri",
+    "booking_date": "2026-12-03",
+    "start_time": "11:00",
+    "end_time": "12:00"
+  }
+}
+Total attempts: 3
+Actual backend calls: 1
+Saved bookings: 1
+Saved receipts: 1
+Failure counter: 0
+Circuit open: False
+BOOKING ROW: {'booking_id': 'BK-01472097d8814928a6e9e2c06f76adcc', 'employee_id': 'EMP101', 'room_id': 1, 'booking_date': '2026-12-03', 'start_time': '11:00', 'end_time': '12:00', 'status': 'CONFIRMED'}
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA05_two_failure_recovery.json
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmplm8c7u23\three_failure_stop.db
+
+============================================================
+SCENARIO: three_failure_stop
+WORKFLOW ID: ec43b5be-cb89-4621-a505-b18098677bc1
+ACTION ID: 10ca9ce6-aa9c-41e6-92a9-beb45547a4db
+SCRIPT: [True, True, True, False]
+============================================================
+ATTEMPT | Attempt: 1 | Status: TEMPORARY_FAILURE | Failures: 1 | Delay: 0
+RETRY_WAIT | Attempt: 1 | Status: TEMPORARY_FAILURE | Failures: 1 | Delay: 0.15
+ATTEMPT | Attempt: 2 | Status: TEMPORARY_FAILURE | Failures: 2 | Delay: 0
+RETRY_WAIT | Attempt: 2 | Status: TEMPORARY_FAILURE | Failures: 2 | Delay: 0.3
+ATTEMPT | Attempt: 3 | Status: TEMPORARY_FAILURE | Failures: 3 | Delay: 0
+CIRCUIT_OPENED | Attempt: 3 | Status: CIRCUIT_OPEN | Failures: 3 | Delay: 0
+
+FINAL RESULT
+{
+  "status": "CIRCUIT_OPEN",
+  "message": "Backend failed three consecutive times. Further attempts stopped.",
+  "data": {
+    "tool_name": "book_room",
+    "attempts": 3,
+    "consecutive_failures": 3
+  }
+}
+Total attempts: 3
+Actual backend calls: 0
+Saved bookings: 0
+Saved receipts: 0
+Failure counter: 3
+Circuit open: True
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA05_three_failure_stop.json
+SCENARIO PASSED
+
+ALL 4 VA05 SCENARIOS PASSED

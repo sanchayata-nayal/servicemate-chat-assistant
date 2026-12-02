@@ -1,0 +1,13 @@
+{
+  "configured_probability": 0.2,
+  "mode": "random",
+  "total_attempts": 10000,
+  "injected_failures": 2016,
+  "observed_failure_rate": 0.2016,
+  "seed": 111,
+  "expected_failures": 2000.0,
+  "acceptance_range": [
+    0.18,
+    0.22
+  ]
+}

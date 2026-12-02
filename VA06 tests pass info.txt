@@ -1,0 +1,9 @@
+I have completed the core VA06 conflict handling and uncertain write recovery implementation for ServiceMate Group 111 V04.
+
+The recovery layer detects booking conflicts and returns structured instructions for a fresh room proposal and confirmation. It also simulates lost responses after successful database commits and reconciles the original operation using its stable action ID, approved payload hash and persisted action receipt.
+
+Reconciliation is read-only, verifies the committed booking and prevents duplicate write operations. When the outcome cannot be verified, the backend returns UNCERTAIN instead of incorrectly reporting success or failure.
+
+For orchestration integration, CONFLICT should trigger a fresh availability check and confirmation. UNCERTAIN should stop automatic replacement bookings until the original action can be verified.
+
+I will share the recovery traces, database evidence and automated test results for our integration and final demonstration.

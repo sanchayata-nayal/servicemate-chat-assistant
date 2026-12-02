@@ -1,0 +1,90 @@
+{
+  "scenario": "normal_booking",
+  "action_id": "d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09",
+  "result": {
+    "status": "SUCCESS",
+    "message": "Room booked successfully.",
+    "data": {
+      "booking_id": "BK-b87a5ea6538943ec891d9af72d161444",
+      "action_id": "d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09",
+      "employee_id": "EMP101",
+      "room_name": "Kaveri",
+      "booking_date": "2026-12-03",
+      "start_time": "11:00",
+      "end_time": "12:00"
+    }
+  },
+  "backend_calls": 1,
+  "new_bookings": 1,
+  "new_receipts": 1,
+  "before": {
+    "bookings": [],
+    "receipts": [],
+    "booking_count": 0,
+    "receipt_count": 0
+  },
+  "after": {
+    "bookings": [
+      {
+        "booking_id": "BK-b87a5ea6538943ec891d9af72d161444",
+        "employee_id": "EMP101",
+        "room_id": 1,
+        "booking_date": "2026-12-03",
+        "start_time": "11:00",
+        "end_time": "12:00",
+        "status": "CONFIRMED"
+      }
+    ],
+    "receipts": [
+      {
+        "action_id": "d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09",
+        "employee_id": "EMP101",
+        "tool_name": "book_room",
+        "payload_hash": "18499eb5dd4a9ab8d311395c1deeb6080841e5fa264f69537fb54813063024b8",
+        "result_json": "{\"status\":\"SUCCESS\",\"message\":\"Room booked successfully.\",\"data\":{\"booking_id\":\"BK-b87a5ea6538943ec891d9af72d161444\",\"action_id\":\"d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09\",\"employee_id\":\"EMP101\",\"room_name\":\"Kaveri\",\"booking_date\":\"2026-12-03\",\"start_time\":\"11:00\",\"end_time\":\"12:00\"}}"
+      }
+    ],
+    "booking_count": 1,
+    "receipt_count": 1
+  },
+  "recovery_trace": [
+    {
+      "timestamp": "2026-12-01T19:06:30.447867+00:00",
+      "workflow_id": "9a2f501f-c360-4ac2-97be-75ab85ff07a9",
+      "action_id": "d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09",
+      "event": "BOOKING_REQUESTED",
+      "status": null
+    },
+    {
+      "timestamp": "2026-12-01T19:06:30.451138+00:00",
+      "workflow_id": "9a2f501f-c360-4ac2-97be-75ab85ff07a9",
+      "action_id": "d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09",
+      "event": "BOOKING_SUCCESS",
+      "status": "SUCCESS"
+    }
+  ],
+  "reliability_trace": {
+    "workflow_id": "9a2f501f-c360-4ac2-97be-75ab85ff07a9",
+    "failure_counts": {
+      "book_room": 0
+    },
+    "open_circuits": [],
+    "attempt_counts": {
+      "book_room": 1
+    },
+    "trace": [
+      {
+        "timestamp": "2026-12-01T19:06:30.451089+00:00",
+        "workflow_id": "9a2f501f-c360-4ac2-97be-75ab85ff07a9",
+        "tool_name": "book_room",
+        "action_id": "d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09",
+        "event": "ATTEMPT",
+        "attempt": 1,
+        "status": "SUCCESS",
+        "injected": false,
+        "consecutive_failures": 0,
+        "delay_seconds": 0
+      }
+    ]
+  }
+}

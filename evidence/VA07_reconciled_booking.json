@@ -1,0 +1,41 @@
+{
+  "scenario": "reconciled_booking",
+  "action_id": "151c7c76-9576-4445-881a-09039772517c",
+  "booking_result": {
+    "status": "SUCCESS",
+    "message": "Original booking successfully verified using its action receipt.",
+    "data": {
+      "booking_id": "BK-38c8c123bffa4c70ab8968b86e375444",
+      "action_id": "151c7c76-9576-4445-881a-09039772517c",
+      "employee_id": "EMP101",
+      "room_name": "Kaveri",
+      "booking_date": "2026-12-03",
+      "start_time": "11:00",
+      "end_time": "12:00",
+      "verified": true,
+      "reconciled": true,
+      "current_booking_status": "CONFIRMED"
+    }
+  },
+  "export_result": {
+    "status": "SUCCESS",
+    "message": "Calendar file generated successfully.",
+    "data": {
+      "exported": true,
+      "verified": true,
+      "booking_id": "BK-38c8c123bffa4c70ab8968b86e375444",
+      "action_id": "151c7c76-9576-4445-881a-09039772517c",
+      "room_name": "Kaveri",
+      "booking_date": "2026-12-03",
+      "start_time": "11:00",
+      "end_time": "12:00",
+      "calendar_uid": "booking-BK-38c8c123bffa4c70ab8968b86e375444@servicemate.local",
+      "file_name": "booking_BK-38c8c123bffa4c70ab8968b86e375444.ics",
+      "file_path": "C:\\Users\\Vamsi M Pandyaram\\Downloads\\ServiceMate_Vamsi\\exports\\va07_demo\\reconciled_booking\\booking_BK-38c8c123bffa4c70ab8968b86e375444.ics",
+      "mime_type": "text/calendar"
+    }
+  },
+  "database_unchanged": true,
+  "bookings_before": 1,
+  "bookings_after": 1
+}

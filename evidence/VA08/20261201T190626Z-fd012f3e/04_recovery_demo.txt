@@ -1,0 +1,132 @@
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpxxjbra8t\normal_booking.db
+
+============================================================
+SCENARIO: normal_booking
+ACTION ID: d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09
+WORKFLOW ID: 9a2f501f-c360-4ac2-97be-75ab85ff07a9
+============================================================
+BOOKING_REQUESTED | Status: None
+BOOKING_SUCCESS | Status: SUCCESS
+
+FINAL RESULT
+{
+  "status": "SUCCESS",
+  "message": "Room booked successfully.",
+  "data": {
+    "booking_id": "BK-b87a5ea6538943ec891d9af72d161444",
+    "action_id": "d6be7b17-734c-4bc0-a4f9-2a3b6eb1cf09",
+    "employee_id": "EMP101",
+    "room_name": "Kaveri",
+    "booking_date": "2026-12-03",
+    "start_time": "11:00",
+    "end_time": "12:00"
+  }
+}
+Actual backend calls: 1
+Bookings before: 0
+Bookings after: 1
+New bookings: 1
+New receipts: 1
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA06_normal_booking.json
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpxxjbra8t\booking_conflict.db
+
+============================================================
+SCENARIO: booking_conflict
+ACTION ID: 9a317d9e-b6f8-4de2-95da-2f9cccf02fdc
+WORKFLOW ID: 2fc095b4-4bd9-4c6d-8eff-3aba4afaf139
+============================================================
+BOOKING_REQUESTED | Status: None
+BOOKING_CONFLICT | Status: CONFLICT
+
+FINAL RESULT
+{
+  "status": "CONFLICT",
+  "message": "The selected room is no longer available. A fresh room proposal and confirmation are required.",
+  "data": {
+    "action_id": "9a317d9e-b6f8-4de2-95da-2f9cccf02fdc",
+    "requires_fresh_proposal": true,
+    "requires_confirmation": true,
+    "retry_same_booking": false,
+    "next_action": "CHECK_AVAILABILITY"
+  }
+}
+Actual backend calls: 1
+Bookings before: 1
+Bookings after: 1
+New bookings: 0
+New receipts: 0
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA06_booking_conflict.json
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpxxjbra8t\lost_response_recovery.db
+
+============================================================
+SCENARIO: lost_response_recovery
+ACTION ID: 913e2095-10fe-4022-a797-7021d2d350e7
+WORKFLOW ID: 485feced-f8ef-4403-940f-1906c4c86a3b
+============================================================
+BOOKING_REQUESTED | Status: None
+RESPONSE_LOST_AFTER_COMMIT | Status: UNCERTAIN
+RECONCILIATION_STARTED | Status: UNCERTAIN
+RECONCILIATION_SUCCESS | Status: SUCCESS
+
+FINAL RESULT
+{
+  "status": "SUCCESS",
+  "message": "Original booking successfully verified using its action receipt.",
+  "data": {
+    "booking_id": "BK-5d92a21a0286416d82d2c8e5b2e7799b",
+    "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+    "employee_id": "EMP101",
+    "room_name": "Kaveri",
+    "booking_date": "2026-12-03",
+    "start_time": "11:00",
+    "end_time": "12:00",
+    "verified": true,
+    "reconciled": true,
+    "current_booking_status": "CONFIRMED"
+  }
+}
+Actual backend calls: 1
+Bookings before: 0
+Bookings after: 1
+New bookings: 1
+New receipts: 1
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA06_lost_response_recovery.json
+SCENARIO PASSED
+Database initialized successfully.
+Database location: C:\Users\VAMSIM~1\AppData\Local\Temp\tmpxxjbra8t\unverified_outcome.db
+
+============================================================
+SCENARIO: unverified_outcome
+ACTION ID: 93bf4541-a9ba-44b1-aebe-6a29c078c3da
+WORKFLOW ID: 654a1830-44b0-41cf-9e2c-e83270123dae
+============================================================
+BOOKING_REQUESTED | Status: None
+RESPONSE_LOST_AFTER_COMMIT | Status: UNCERTAIN
+RECONCILIATION_STARTED | Status: UNCERTAIN
+RECONCILIATION_NOT_VERIFIED | Status: UNCERTAIN
+
+FINAL RESULT
+{
+  "status": "UNCERTAIN",
+  "message": "Unable to verify the booking outcome. Do not submit a replacement booking until the original action is checked.",
+  "data": {
+    "action_id": "93bf4541-a9ba-44b1-aebe-6a29c078c3da",
+    "reason": "SIMULATED_RECONCILIATION_UNAVAILABLE",
+    "verified": false,
+    "reconciled": false
+  }
+}
+Actual backend calls: 1
+Bookings before: 0
+Bookings after: 1
+New bookings: 1
+New receipts: 1
+Evidence saved: C:\Users\Vamsi M Pandyaram\Downloads\ServiceMate_Vamsi\evidence\VA06_unverified_outcome.json
+SCENARIO PASSED
+
+ALL 4 VA06 SCENARIOS PASSED

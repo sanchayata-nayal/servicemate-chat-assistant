@@ -1,0 +1,27 @@
+{
+  "scenario": "cancelled_booking",
+  "action_id": "78d68a1a-a8bb-4a78-ab09-57d78987fc22",
+  "booking_result": {
+    "status": "SUCCESS",
+    "message": "Room booked successfully.",
+    "data": {
+      "booking_id": "BK-72fb5482357a4cd497134854b22697f0",
+      "action_id": "78d68a1a-a8bb-4a78-ab09-57d78987fc22",
+      "employee_id": "EMP101",
+      "room_name": "Kaveri",
+      "booking_date": "2026-12-03",
+      "start_time": "11:00",
+      "end_time": "12:00"
+    }
+  },
+  "export_result": {
+    "status": "CONFLICT",
+    "message": "The booking is no longer active. Calendar export is unavailable.",
+    "data": {
+      "exported": false
+    }
+  },
+  "database_unchanged": true,
+  "bookings_before": 1,
+  "bookings_after": 1
+}

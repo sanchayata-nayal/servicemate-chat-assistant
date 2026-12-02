@@ -1,0 +1,106 @@
+{
+  "scenario": "booking_conflict",
+  "action_id": "9a317d9e-b6f8-4de2-95da-2f9cccf02fdc",
+  "result": {
+    "status": "CONFLICT",
+    "message": "The selected room is no longer available. A fresh room proposal and confirmation are required.",
+    "data": {
+      "action_id": "9a317d9e-b6f8-4de2-95da-2f9cccf02fdc",
+      "requires_fresh_proposal": true,
+      "requires_confirmation": true,
+      "retry_same_booking": false,
+      "next_action": "CHECK_AVAILABILITY"
+    }
+  },
+  "backend_calls": 1,
+  "new_bookings": 0,
+  "new_receipts": 0,
+  "before": {
+    "bookings": [
+      {
+        "booking_id": "BK-c3ca5b8b38334899adc4e33f8fe32320",
+        "employee_id": "EMP102",
+        "room_id": 1,
+        "booking_date": "2026-12-03",
+        "start_time": "11:00",
+        "end_time": "12:00",
+        "status": "CONFIRMED"
+      }
+    ],
+    "receipts": [
+      {
+        "action_id": "92bd367a-d364-4c16-a73b-2152542e4ed9",
+        "employee_id": "EMP102",
+        "tool_name": "book_room",
+        "payload_hash": "f3acc5969c19720c65c9982325cdf3015c39a2c2b450043918933298d79fbd02",
+        "result_json": "{\"status\":\"SUCCESS\",\"message\":\"Room booked successfully.\",\"data\":{\"booking_id\":\"BK-c3ca5b8b38334899adc4e33f8fe32320\",\"action_id\":\"92bd367a-d364-4c16-a73b-2152542e4ed9\",\"employee_id\":\"EMP102\",\"room_name\":\"Kaveri\",\"booking_date\":\"2026-12-03\",\"start_time\":\"11:00\",\"end_time\":\"12:00\"}}"
+      }
+    ],
+    "booking_count": 1,
+    "receipt_count": 1
+  },
+  "after": {
+    "bookings": [
+      {
+        "booking_id": "BK-c3ca5b8b38334899adc4e33f8fe32320",
+        "employee_id": "EMP102",
+        "room_id": 1,
+        "booking_date": "2026-12-03",
+        "start_time": "11:00",
+        "end_time": "12:00",
+        "status": "CONFIRMED"
+      }
+    ],
+    "receipts": [
+      {
+        "action_id": "92bd367a-d364-4c16-a73b-2152542e4ed9",
+        "employee_id": "EMP102",
+        "tool_name": "book_room",
+        "payload_hash": "f3acc5969c19720c65c9982325cdf3015c39a2c2b450043918933298d79fbd02",
+        "result_json": "{\"status\":\"SUCCESS\",\"message\":\"Room booked successfully.\",\"data\":{\"booking_id\":\"BK-c3ca5b8b38334899adc4e33f8fe32320\",\"action_id\":\"92bd367a-d364-4c16-a73b-2152542e4ed9\",\"employee_id\":\"EMP102\",\"room_name\":\"Kaveri\",\"booking_date\":\"2026-12-03\",\"start_time\":\"11:00\",\"end_time\":\"12:00\"}}"
+      }
+    ],
+    "booking_count": 1,
+    "receipt_count": 1
+  },
+  "recovery_trace": [
+    {
+      "timestamp": "2026-12-01T19:06:30.474043+00:00",
+      "workflow_id": "2fc095b4-4bd9-4c6d-8eff-3aba4afaf139",
+      "action_id": "9a317d9e-b6f8-4de2-95da-2f9cccf02fdc",
+      "event": "BOOKING_REQUESTED",
+      "status": null
+    },
+    {
+      "timestamp": "2026-12-01T19:06:30.474970+00:00",
+      "workflow_id": "2fc095b4-4bd9-4c6d-8eff-3aba4afaf139",
+      "action_id": "9a317d9e-b6f8-4de2-95da-2f9cccf02fdc",
+      "event": "BOOKING_CONFLICT",
+      "status": "CONFLICT"
+    }
+  ],
+  "reliability_trace": {
+    "workflow_id": "2fc095b4-4bd9-4c6d-8eff-3aba4afaf139",
+    "failure_counts": {
+      "book_room": 0
+    },
+    "open_circuits": [],
+    "attempt_counts": {
+      "book_room": 1
+    },
+    "trace": [
+      {
+        "timestamp": "2026-12-01T19:06:30.474956+00:00",
+        "workflow_id": "2fc095b4-4bd9-4c6d-8eff-3aba4afaf139",
+        "tool_name": "book_room",
+        "action_id": "9a317d9e-b6f8-4de2-95da-2f9cccf02fdc",
+        "event": "ATTEMPT",
+        "attempt": 1,
+        "status": "CONFLICT",
+        "injected": false,
+        "consecutive_failures": 0,
+        "delay_seconds": 0
+      }
+    ]
+  }
+}

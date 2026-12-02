@@ -1,0 +1,107 @@
+{
+  "scenario": "lost_response_recovery",
+  "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+  "result": {
+    "status": "SUCCESS",
+    "message": "Original booking successfully verified using its action receipt.",
+    "data": {
+      "booking_id": "BK-5d92a21a0286416d82d2c8e5b2e7799b",
+      "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+      "employee_id": "EMP101",
+      "room_name": "Kaveri",
+      "booking_date": "2026-12-03",
+      "start_time": "11:00",
+      "end_time": "12:00",
+      "verified": true,
+      "reconciled": true,
+      "current_booking_status": "CONFIRMED"
+    }
+  },
+  "backend_calls": 1,
+  "new_bookings": 1,
+  "new_receipts": 1,
+  "before": {
+    "bookings": [],
+    "receipts": [],
+    "booking_count": 0,
+    "receipt_count": 0
+  },
+  "after": {
+    "bookings": [
+      {
+        "booking_id": "BK-5d92a21a0286416d82d2c8e5b2e7799b",
+        "employee_id": "EMP101",
+        "room_id": 1,
+        "booking_date": "2026-12-03",
+        "start_time": "11:00",
+        "end_time": "12:00",
+        "status": "CONFIRMED"
+      }
+    ],
+    "receipts": [
+      {
+        "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+        "employee_id": "EMP101",
+        "tool_name": "book_room",
+        "payload_hash": "f3bd6c058966f0ec3d0e908fc8cb73e9322c3e58c307fdeecfede061439f5612",
+        "result_json": "{\"status\":\"SUCCESS\",\"message\":\"Room booked successfully.\",\"data\":{\"booking_id\":\"BK-5d92a21a0286416d82d2c8e5b2e7799b\",\"action_id\":\"913e2095-10fe-4022-a797-7021d2d350e7\",\"employee_id\":\"EMP101\",\"room_name\":\"Kaveri\",\"booking_date\":\"2026-12-03\",\"start_time\":\"11:00\",\"end_time\":\"12:00\"}}"
+      }
+    ],
+    "booking_count": 1,
+    "receipt_count": 1
+  },
+  "recovery_trace": [
+    {
+      "timestamp": "2026-12-01T19:06:30.492284+00:00",
+      "workflow_id": "485feced-f8ef-4403-940f-1906c4c86a3b",
+      "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+      "event": "BOOKING_REQUESTED",
+      "status": null
+    },
+    {
+      "timestamp": "2026-12-01T19:06:30.494776+00:00",
+      "workflow_id": "485feced-f8ef-4403-940f-1906c4c86a3b",
+      "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+      "event": "RESPONSE_LOST_AFTER_COMMIT",
+      "status": "UNCERTAIN"
+    },
+    {
+      "timestamp": "2026-12-01T19:06:30.494828+00:00",
+      "workflow_id": "485feced-f8ef-4403-940f-1906c4c86a3b",
+      "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+      "event": "RECONCILIATION_STARTED",
+      "status": "UNCERTAIN"
+    },
+    {
+      "timestamp": "2026-12-01T19:06:30.495942+00:00",
+      "workflow_id": "485feced-f8ef-4403-940f-1906c4c86a3b",
+      "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+      "event": "RECONCILIATION_SUCCESS",
+      "status": "SUCCESS"
+    }
+  ],
+  "reliability_trace": {
+    "workflow_id": "485feced-f8ef-4403-940f-1906c4c86a3b",
+    "failure_counts": {
+      "book_room": 0
+    },
+    "open_circuits": [],
+    "attempt_counts": {
+      "book_room": 1
+    },
+    "trace": [
+      {
+        "timestamp": "2026-12-01T19:06:30.494820+00:00",
+        "workflow_id": "485feced-f8ef-4403-940f-1906c4c86a3b",
+        "tool_name": "book_room",
+        "action_id": "913e2095-10fe-4022-a797-7021d2d350e7",
+        "event": "ATTEMPT",
+        "attempt": 1,
+        "status": "UNCERTAIN",
+        "injected": false,
+        "consecutive_failures": 0,
+        "delay_seconds": 0
+      }
+    ]
+  }
+}
