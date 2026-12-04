@@ -1,6 +1,4 @@
 """A01 - Durable conversation checkpoints (save and resume after a restart).
-### A01 – Saving and Resuming Conversations After a Restart
-
 ServiceMate uses SQLite and LangGraph Checkpointer to save unfinished conversations. 
 This allows a conversation to continue even if the application is restarted.
 
@@ -11,15 +9,15 @@ Its ID is created using the employee ID and conversation ID:
 
 This provides three important benefits:
 
-- **Resume after restart:** 
+- Resume after restart:
 When the same employee opens the same conversation again, ServiceMate loads the previously saved state. 
 This includes the pending proposal, action ID and current workflow step.
 
-- **Employee data security:** 
+- Employee data security: 
 One employee cannot access another employee's conversation. 
 The employee ID is taken from the trusted session, not from the text entered by the user.
 
-- **Find employee conversations:** 
+- Find employee conversations:
 ServiceMate can find all conversations belonging to an employee using a query such as 
 `thread_id LIKE 'EMP101::%'`. These conversations can also be cleared when the employee requests to 
 forget their saved information.
