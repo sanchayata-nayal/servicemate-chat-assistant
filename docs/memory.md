@@ -1,7 +1,7 @@
 # ServiceMate Memory (A01–A04)
 Owner: Aishwarya  
 Branch: `feat/memory-demo`  
-Reviewer: Mimi
+Reviewer: Sanchayata
 
 ## 1. How to Run
 
@@ -35,7 +35,7 @@ Each phase or visit runs in a new Python process. This helps verify that the dat
 | `eval_adapter.py` | A02, A04 | Connects the memory demo to the evaluation tests TC32–TC36. |
 | `test_memory.py` | All | Contains memory-related tests. |
 
-## 3. Integration with Mimi's Graph
+## 3. Integration with Sanchayata's Graph
 
 The graph should use the SQLite checkpointer to save and resume conversations:
 
@@ -112,7 +112,7 @@ Token counts are currently estimated using characters divided by four. Gemini's 
 
 ## 6. Limitations and Pending Work
 
-- Replace `stub_graph.py` with Mimi's actual agent graph.
+- Replace `stub_graph.py` with Sanchayata's actual agent graph.
 - Connect the memory functions to the real `handle_turn()` service.
 - Re-run the evidence in Prayogshala and capture screenshots for the report.
 
