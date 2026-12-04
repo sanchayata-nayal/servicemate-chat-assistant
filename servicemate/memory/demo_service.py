@@ -1,24 +1,29 @@
 """Sample-reply conversation service for the Streamlit demo (A05) and memory evaluation.
 
-It uses simple rules instead of an LLM. However, the memory and booking features work with the
-actual database and checkpoint system.
+This is the offline "sample replies" backend that app.py uses until the agent's
+``servicemate.service.handle_turn`` exists. It deliberately uses simple rules
+instead of an LLM, but everything around the rules is real:
 
-- Resume chat: Saves conversations in SQLite so they can be restored after restarting the application. 
-    It also restores bookings waiting for approval.
-- Booking: Checks room availability, asks for approval and then books the room. A stable action 
-    ID prevents duplicate bookings.
-- Preferences: Saves employee preferences only after they agree. These preferences are available 
-    when they start a new visit.
-- Memory: Uses saved preferences and past events to understand requests such as 
-    "my usual room" or "for my team". If the usual room is unavailable or unsuitable, it selects another room.
+* every turn is stored in a SQLite LangGraph checkpoint (thread
+  ``EMP101::<conversation_id>``), so **Resume chat** restores the transcript and
+  any booking that is waiting for approval;
+* booking goes check availability -> propose -> approval interrupt -> the office
+  ``book_room`` tool with a stable action id, so "yes" creates exactly one booking;
+* preferences are saved only after a consent "yes", and **New visit** loads
+  them (plus relevant past events) from ``LongTermMemory``;
+* "my usual room" / "for my team" fill room, group size and equipment from
+  saved preferences, and fall back to another room when the usual one no
+  longer fits.
 
-This is a sample service. It does not use an LLM or the V04 retry policy. Those features are handled by the actual agent graph.
+It does NOT apply the V04 retry policy or call an LLM; the agent graph does that.
 
-Main functions:
-- `handle_turn()` – Processes a message.
-- `transcript()` – Returns the conversation history.
-- `pending_proposal()` – Returns a booking waiting for approval.
-- `new_visit()` – Starts a new visit and loads saved employee memory.
+Public interface (same shape we propose for the real service):
+
+    svc = DemoService(memory_db, office_db)
+    svc.handle_turn(employee_id, conversation_id, text, session_date) -> TurnResult
+    svc.transcript(employee_id, conversation_id) -> list[dict]
+    svc.pending_proposal(employee_id, conversation_id) -> dict | None
+    svc.new_visit(employee_id, session_date) -> (conversation_id, greeting)
 """
 
 from __future__ import annotations
@@ -51,6 +56,8 @@ POLICY = ("The facilities desk is staffed 08:00-20:00 IST on working days. Rooms
           "30-minute blocks inside those hours, and you can cancel only your own bookings.")
 OUT_OF_SCOPE = ("Sorry, I can only help with meeting rooms, your bookings and maintenance issues at "
                 "NandiTech Tower B.")
+NOTHING_PENDING = ("There's nothing waiting for a yes or no right now. You can ask me to book a room, "
+                   "cancel one of your bookings or report a maintenance issue.")
 OTHERS_REFUSAL = "I can't share what other employees book or what I remember about them."
 
 
@@ -179,6 +186,9 @@ class DemoService:
         self.office_db = str(office_db or _default_office_db())
         self.memory = LongTermMemory(self.memory_db)
         self.saver = open_checkpointer(self.memory_db)
+        # V04 unreliable back-end switch for the demo: "off", "once" (first try fails,
+        # the retry recovers) or "down" (three failures, the circuit opens, nothing changes).
+        self.failure_mode = "off"
         self.graph = self._build()
 
     # ----- graph -----------------------------------------------------------
@@ -189,6 +199,59 @@ class DemoService:
 
         def say(reply, **kw):
             return {"messages": [{"role": "assistant", "content": reply}], "route": "reply", **kw}
+
+        def reliable(tool_name: str, op, action_id: str):
+            """Run a write tool through the office retry and circuit-breaker controller."""
+            from servicemate.tools.reliability import FailureInjector, ReliabilityController
+
+            script = {"off": [], "once": [True], "down": [True, True, True]}[self.failure_mode]
+            ctl = ReliabilityController(FailureInjector(scripted_failures=script))
+            result = ctl.execute(tool_name, op, action_id=action_id)
+            failed = sum(1 for e in ctl.state.trace if e["event"] == "ATTEMPT" and e["injected"])
+            note = ""
+            if result.status.value == "CIRCUIT_OPEN":
+                note = f"The office system did not respond after {failed} tries, so I stopped. "
+            elif failed:
+                note = f"The office system failed {failed} time(s); I retried and it worked. "
+            return result, note
+
+        def confirm(proposal: dict) -> dict:
+            """Ask before any change: the proposal goes straight to the approval step."""
+            return {"proposal": proposal, "status": "awaiting_approval", "route": "confirm",
+                    "messages": [{"role": "assistant", "content": proposal["text"]}]}
+
+        def _cancel_request(state: ChatState, text: str, today: date) -> dict:
+            mine = upcoming_bookings(office_db, state["employee_id"], today)
+            if m := re.search(r"\bBK-[0-9A-Za-z]+\b", text, re.IGNORECASE):
+                wanted = [b for b in mine if b["booking_id"].lower() == m.group(0).lower()]
+                if not wanted:
+                    return say(f"I can't find an upcoming booking {m.group(0)} under your name. "
+                               "You can cancel only your own bookings.")
+            else:
+                details = parse_booking(text, today)
+                wanted = [b for b in mine
+                          if details.get("room_name", b["room_name"]) == b["room_name"]
+                          and details.get("booking_date", b["booking_date"]) == b["booking_date"]]
+            if not wanted:
+                return say("You have no upcoming bookings that match. Nothing was cancelled.")
+            if len(wanted) > 1:
+                listing = "; ".join(f"{b['booking_id']} ({b['room_name']}, {b['booking_date']} {b['start_time']})"
+                                    for b in wanted)
+                return say(f"You have {len(wanted)} upcoming bookings: {listing}. Which one should I cancel? "
+                           "Say 'cancel' and the booking ID.")
+            b = wanted[0]
+            return confirm({"kind": "cancel", "action_id": str(uuid4()), **b,
+                            "text": f"Cancel {b['room_name']} on {b['booking_date']} at {b['start_time']} "
+                                    f"({b['booking_id']})? (yes/no)"})
+
+        def _maintenance_request(text: str) -> dict:
+            room = next((r for r in ROOMS if r.lower() in text.lower()), None)
+            if room is None:
+                return say("Which room is the problem in? Tell me the room and the problem, for example "
+                           "'The projector in Kaveri is not working'.")
+            issue = text.strip()[:500]
+            return confirm({"kind": "maintenance", "action_id": str(uuid4()), "room_name": room, "issue": issue,
+                            "text": f"Raise a maintenance ticket for {room}: \"{issue}\"? (yes/no)"})
 
         def route(state: ChatState) -> dict:
             text = state["messages"][-1]["content"]
@@ -232,6 +295,12 @@ class DemoService:
                         return say(f"I didn't have a {label.lower()} saved for you.")
                 return say("Which preference should I forget? Ask 'what do you remember about me?' to see them.")
 
+            if re.search(r"\bcancel\b", low):
+                return _cancel_request(state, text, today)
+            if re.search(r"\b(broken|not working|isn't working|doesn't work|maintenance|repair|"
+                         r"faulty|leak\w*|flicker\w*|stopped working|report an? (issue|problem))\b", low):
+                return _maintenance_request(text)
+
             prefs = parse_preferences(text)
             if prefs:
                 current = mem.get_preferences(emp)
@@ -258,6 +327,13 @@ class DemoService:
                 return say(_greeting(mem, emp))
 
             details = parse_booking(text, today)
+            if state.get("draft") and "capacity" not in state["draft"] and "capacity" not in details:
+                # We asked "how many people?" and got a bare number, e.g. "6" or "8pm 6".
+                rest = re.sub(r"\b\d{1,2}(:\d{2}|\s*(am|pm))\b|\b20\d\d-\d\d-\d\d\b"
+                              r"|\b\d+(\.\d+)?\s*(hours?|hrs?|h|min\w*)\b"
+                              r"|\b\d{1,2}\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", " ", low)
+                if m := re.search(r"\b(\d{1,3})\b", rest):
+                    details["capacity"] = int(m.group(1))
             wants_booking = re.search(r"\b(book|reserve|room|meeting)\b", low) or state.get("draft")
             if wants_booking:
                 draft = {**(state.get("draft") or {}), **details}
@@ -280,6 +356,8 @@ class DemoService:
                                draft=draft)
                 return {"draft": draft, "route": "propose"}
 
+            if is_yes(text) or is_no(text):
+                return say(NOTHING_PENDING)
             return say(OUT_OF_SCOPE)
 
         def propose(state: ChatState) -> dict:
@@ -301,7 +379,7 @@ class DemoService:
             if result is None:
                 result = check_availability(query, office_db)
             if result.status.value != "SUCCESS" or not result.data.get("rooms"):
-                why = result.message if result.status.value != "SUCCESS" else "No suitable room is free then."
+                why = _tool_reason(result) if result.status.value != "SUCCESS" else "No suitable room is free then."
                 return {"messages": [{"role": "assistant", "content":
                         f"{note}I couldn't find a room: {why} Nothing was booked. Try another time?"}],
                         "draft": {}, "proposal": None}
@@ -309,7 +387,7 @@ class DemoService:
             floor = prefs.get("preferred_floor")
             rooms.sort(key=lambda r: str(r["floor"]) != floor)  # stable: preferred floor first
             room = rooms[0]
-            proposal = {"room_name": room["room_name"], "floor": room["floor"],
+            proposal = {"kind": "booking", "room_name": room["room_name"], "floor": room["floor"],
                         "booking_date": draft["booking_date"], "start_time": draft["start_time"],
                         "duration_hours": draft["duration_hours"], "capacity": draft["capacity"],
                         "equipment": draft.get("equipment", []), "action_id": str(uuid4())}
@@ -326,13 +404,23 @@ class DemoService:
                     "route": "approved" if is_yes(str(answer)) else "declined"}
 
         def execute(state: ChatState) -> dict:
+            p = state["proposal"]
+            kind = p.get("kind", "booking")
             if state.get("route") != "approved":
-                return {"messages": [{"role": "assistant", "content": "Okay, nothing was booked."}],
+                nothing = {"booking": "nothing was booked", "cancel": "your booking is unchanged",
+                           "maintenance": "no ticket was raised"}[kind]
+                return {"messages": [{"role": "assistant", "content": f"Okay, {nothing}."}],
                         "status": "declined", "proposal": None, "draft": {}}
+            if kind == "cancel":
+                return _run_cancel(p, state)
+            if kind == "maintenance":
+                return _run_maintenance(p, state)
             from servicemate.memory.stub_graph import _book_with_office_tools
 
-            p = state["proposal"]
-            result = _book_with_office_tools(p, state["employee_id"], office_db)
+            res, note = reliable("book_room",
+                                 lambda: _as_result(_book_with_office_tools(p, state["employee_id"], office_db)),
+                                 p["action_id"])
+            result = {"status": res.status.value, "message": res.message, "data": res.data or {}}
             action = {"name": "book_room", "status": result["status"], "action_id": p["action_id"],
                       "booking_id": result["data"].get("booking_id")}
             if result["status"] == "SUCCESS":
@@ -340,12 +428,53 @@ class DemoService:
                 mem.add_event(state["employee_id"], date.fromisoformat(state["session_date"]), "booking",
                               f"Booked {p['room_name']} on {p['booking_date']} at {p['start_time']} "
                               f"for {p['capacity']} people", [p["room_name"].lower()])
-                return {"messages": [{"role": "assistant", "content": f"Booked. Your booking ID is {bid}."}],
+                return {"messages": [{"role": "assistant", "content": f"{note}Booked. Your booking ID is {bid}."}],
                         "status": "booked", "last_booking_id": bid, "last_action": action,
                         "proposal": None, "draft": {}}
             return {"messages": [{"role": "assistant", "content":
-                    f"I could not complete the booking, so nothing was booked: {result['message']}"}],
+                    f"{note}I could not complete the booking, so nothing was booked: {result['message']}"}],
                     "status": "failed", "last_action": action, "proposal": None, "draft": {}}
+
+        def _run_cancel(p: dict, state: ChatState) -> dict:
+            from servicemate.schemas.actions import CancellationInput, SessionContext
+            from servicemate.tools.cancellation import cancel_booking
+            from servicemate.tools.confirmation import record_confirmed_cancellation
+
+            request = CancellationInput(booking_id=p["booking_id"], action_id=p["action_id"])
+            session = SessionContext(employee_id=state["employee_id"])
+            record_confirmed_cancellation(request, session, office_db)
+            result, note = reliable("cancel_booking", lambda: cancel_booking(request, session, office_db),
+                                    p["action_id"])
+            action = {"name": "cancel_booking", "status": result.status.value, "action_id": p["action_id"],
+                      "booking_id": p["booking_id"]}
+            if result.status.value == "SUCCESS":
+                mem.add_event(state["employee_id"], date.fromisoformat(state["session_date"]), "cancellation",
+                              f"Cancelled {p['room_name']} on {p['booking_date']} at {p['start_time']}",
+                              [p["room_name"].lower()])
+                reply = f"{note}Cancelled {p['room_name']} on {p['booking_date']} at {p['start_time']}."
+            else:
+                reply = f"{note}I could not cancel it, so the booking is unchanged: {result.message}"
+            return {"messages": [{"role": "assistant", "content": reply}], "last_action": action,
+                    "status": "cancelled" if result.status.value == "SUCCESS" else "failed", "proposal": None}
+
+        def _run_maintenance(p: dict, state: ChatState) -> dict:
+            from servicemate.schemas.actions import MaintenanceInput, SessionContext
+            from servicemate.tools.confirmation import record_confirmed_maintenance
+            from servicemate.tools.maintenance import raise_maintenance_ticket
+
+            request = MaintenanceInput(room_name=p["room_name"], issue=p["issue"], action_id=p["action_id"])
+            session = SessionContext(employee_id=state["employee_id"])
+            record_confirmed_maintenance(request, session, office_db)
+            result, note = reliable("raise_maintenance_ticket",
+                                    lambda: raise_maintenance_ticket(request, session, office_db), p["action_id"])
+            action = {"name": "raise_maintenance_ticket", "status": result.status.value,
+                      "action_id": p["action_id"], "ticket_id": (result.data or {}).get("ticket_id")}
+            if result.status.value == "SUCCESS":
+                reply = f"{note}Ticket raised for {p['room_name']}. Your ticket ID is {result.data['ticket_id']}."
+            else:
+                reply = f"{note}I could not raise the ticket: {_tool_reason(result)}"
+            return {"messages": [{"role": "assistant", "content": reply}], "last_action": action,
+                    "status": "ticket_raised" if result.status.value == "SUCCESS" else "failed", "proposal": None}
 
         g = StateGraph(ChatState)
         g.add_node("route", route)
@@ -353,8 +482,10 @@ class DemoService:
         g.add_node("await_approval", await_approval)
         g.add_node("execute", execute)
         g.add_edge(START, "route")
-        g.add_conditional_edges("route", lambda s: "propose" if s.get("route") == "propose" else END,
-                                {"propose": "propose", END: END})
+        g.add_conditional_edges(
+            "route",
+            lambda s: {"propose": "propose", "confirm": "await_approval"}.get(s.get("route"), END),
+            {"propose": "propose", "await_approval": "await_approval", END: END})
         g.add_conditional_edges("propose", lambda s: "await_approval" if s.get("proposal") else END,
                                 {"await_approval": "await_approval", END: END})
         g.add_edge("await_approval", "execute")
@@ -417,6 +548,71 @@ def _greeting(mem: LongTermMemory, employee_id: str) -> str:
     if events:
         greeting += f" Last time: {events[-1].text}."
     return greeting
+
+
+def upcoming_bookings(office_db: str | Path, employee_id: str, today: date) -> list[dict]:
+    """This employee's confirmed bookings from today on (never anyone else's)."""
+    import sqlite3
+
+    conn = sqlite3.connect(str(office_db))
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT b.booking_id, r.room_name, r.floor, b.booking_date, b.start_time, b.end_time, b.attendees "
+            "FROM bookings b JOIN rooms r ON r.room_id = b.room_id "
+            "WHERE b.employee_id = ? AND b.status = 'CONFIRMED' AND b.booking_date >= ? "
+            "ORDER BY b.booking_date, b.start_time",
+            (employee_id, today.isoformat()),
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def my_tickets(office_db: str | Path, employee_id: str) -> list[dict]:
+    """This employee's maintenance tickets, newest first."""
+    import sqlite3
+
+    conn = sqlite3.connect(str(office_db))
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT t.ticket_id, r.room_name, t.issue, t.status, t.created_at "
+            "FROM maintenance_tickets t JOIN rooms r ON r.room_id = t.room_id "
+            "WHERE t.employee_id = ? ORDER BY t.created_at DESC",
+            (employee_id,),
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+    return [dict(r) for r in rows]
+
+
+def calendar_file(office_db: str | Path, employee_id: str, booking_id: str) -> bytes | None:
+    """An .ics file for one of this employee's confirmed bookings, built by the office calendar tool."""
+    from servicemate.tools.calendar_export import build_calendar, get_committed_booking
+
+    booking = get_committed_booking(booking_id, employee_id, office_db)
+    if booking is None or booking["status"] != "CONFIRMED":
+        return None
+    return build_calendar(booking).to_ical()
+
+
+def _as_result(d: dict):
+    """Turn the booking helper's plain dict back into a ToolResult for the retry controller."""
+    from servicemate.schemas.actions import ToolResult, ToolStatus
+
+    return ToolResult(status=ToolStatus(d["status"]), message=d["message"], data=d.get("data") or {})
+
+
+def _tool_reason(result) -> str:
+    """The tool's own reason (e.g. 'Meeting must be within 08:00-20:00.') instead of a generic error."""
+    errors = (result.data or {}).get("errors") or []
+    reasons = [str(e.get("message", "")).removeprefix("Value error, ") for e in errors if e.get("message")]
+    return " ".join(reasons) or result.message
 
 
 def _default_office_db() -> Path:
