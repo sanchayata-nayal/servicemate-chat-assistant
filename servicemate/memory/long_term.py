@@ -1,11 +1,12 @@
 """A02 / A04 – Long-Term Employee Memory
 
-ServiceMate stores two types of memory for each employee. All records are linked to the employee ID to keep their information private.
+ServiceMate stores two types of memory for each employee.
+All records are linked to the employee ID to keep their information private.
 
 1. Preferences (Semantic Memory)
 - Stores preferences such as the employee's preferred floor.
 - Asks for permission before saving a preference.
-- Updates the old value when a preference changes.
+- Replaces the old value and removes old copies, so only the current value can be recalled..
 - Only approved preference keys can be saved.
 
 2. Events (Episodic Memory)
@@ -17,7 +18,8 @@ A separate `memory_summaries` table stores visit summaries.
 Privacy Rules
 - Preferences are saved only after employee consent.
 - Employees can ask what ServiceMate remembers about them.
-- When an employee asks to forget something, it is removed from preferences, summaries and checkpoints.
+- When an employee asks to forget something, it is removed from preferences, summaries, event notes and
+    saved conversation checkpoints.
 - Audit records store only the employee ID, key, action and time, not the actual preference value.
 
 Testing
@@ -191,10 +193,9 @@ class LongTermMemory:
         self.conn.close()
 
     # ----- consent ---------------------------------------------------------
-
+    """Build the consent question. Writes nothing."""
     @staticmethod
     def propose_preference(employee_id: str, key: str, value: str) -> PendingPreference:
-        """Build the consent question. Writes nothing."""
         label = label_for(key)
         question = (
             f"Would you like me to remember '{label}: {value}' for your future "
@@ -212,14 +213,13 @@ class LongTermMemory:
         return True
 
     # ----- preferences -----------------------------------------------------
-
-    def set_preference(self, employee_id: str, key: str, value: str, today: date,
-                       checkpoint_db: str | Path | None = None) -> None:
-        """This function saves a new preference or updates an existing one. 
+    """This function saves a new preference or updates an existing one. 
         It runs only after the employee gives consent.When a preference is updated, 
         the old value is also removed from summaries, events and checkpoints (if provided).
         This prevents ServiceMate from retrieving outdated information later.
-        """
+    """
+    def set_preference(self, employee_id: str, key: str, value: str, today: date,
+                       checkpoint_db: str | Path | None = None) -> None:
         label_for(key)
         old = self.get_preference(employee_id, key)
         existed = old is not None
