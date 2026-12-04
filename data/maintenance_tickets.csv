@@ -1,0 +1,4 @@
+ticket_id,employee_id,room_id,issue,status,created_at
+MT-0001,EMP103,6,Projector does not power on; room closed for repair.,OPEN,2026-12-10T04:30:00+00:00
+MT-0002,EMP110,5,Handheld mic crackles at high volume.,RESOLVED,2026-12-08T06:15:00+00:00
+MT-0003,EMP121,1,VC camera shows a black screen intermittently.,IN_PROGRESS,2026-12-11T09:45:00+00:00

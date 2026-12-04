@@ -1,0 +1,11 @@
+room_id,room_name,floor,capacity,equipment,status
+1,Kaveri,3,8,"Projector,VC",AVAILABLE
+2,Narmada,3,4,TV,AVAILABLE
+3,Sahyadri,5,12,"Projector,VC",AVAILABLE
+4,Nilgiri,2,6,TV,AVAILABLE
+5,Hampi,4,20,"Projector,Mic",AVAILABLE
+6,Tungabhadra,3,8,Projector,MAINTENANCE
+7,Kabini,2,10,"Projector,VC",AVAILABLE
+8,Sharavathi,4,6,"TV,VC",AVAILABLE
+9,Krishna,5,16,"Projector,VC,Mic",AVAILABLE
+10,Bhadra,2,4,TV,AVAILABLE
