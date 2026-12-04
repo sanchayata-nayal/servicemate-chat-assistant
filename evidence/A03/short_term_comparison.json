@@ -1,0 +1,408 @@
+{
+  "budget": {
+    "total": 2400,
+    "system_prompt": 700,
+    "reply_reserve": 400,
+    "long_term_memory": 250,
+    "active_state": 150,
+    "tool_results": 300,
+    "history": 600
+  },
+  "window_sweep": [
+    {
+      "strategy": "recent_window",
+      "window": 2,
+      "tokens": 52,
+      "facts_kept": 0
+    },
+    {
+      "strategy": "structured_plus_recent",
+      "window": 2,
+      "tokens": 105,
+      "facts_kept": 8
+    },
+    {
+      "strategy": "recent_window",
+      "window": 4,
+      "tokens": 107,
+      "facts_kept": 0
+    },
+    {
+      "strategy": "structured_plus_recent",
+      "window": 4,
+      "tokens": 160,
+      "facts_kept": 8
+    },
+    {
+      "strategy": "recent_window",
+      "window": 6,
+      "tokens": 158,
+      "facts_kept": 0
+    },
+    {
+      "strategy": "structured_plus_recent",
+      "window": 6,
+      "tokens": 210,
+      "facts_kept": 8
+    },
+    {
+      "strategy": "recent_window",
+      "window": 8,
+      "tokens": 206,
+      "facts_kept": 7
+    },
+    {
+      "strategy": "structured_plus_recent",
+      "window": 8,
+      "tokens": 258,
+      "facts_kept": 8
+    },
+    {
+      "strategy": "recent_window",
+      "window": 10,
+      "tokens": 236,
+      "facts_kept": 7
+    },
+    {
+      "strategy": "structured_plus_recent",
+      "window": 10,
+      "tokens": 289,
+      "facts_kept": 8
+    },
+    {
+      "strategy": "recent_window",
+      "window": 13,
+      "tokens": 284,
+      "facts_kept": 8
+    },
+    {
+      "strategy": "structured_plus_recent",
+      "window": 13,
+      "tokens": 337,
+      "facts_kept": 8
+    }
+  ],
+  "pressure_history_budget": 150,
+  "token_counter": "estimate: ceil(chars/4) + 4 per message",
+  "final_turn": {
+    "A_recent_window_6": {
+      "strategy": "recent_window(6,oldest_first)",
+      "history_budget": 600,
+      "tokens": 158,
+      "facts": {
+        "date": false,
+        "group_size": false,
+        "equipment": false,
+        "start_time": false,
+        "duration": false,
+        "floor": false,
+        "room": false,
+        "action_id": false
+      },
+      "facts_kept": 0,
+      "facts_total": 8,
+      "dropped": [
+        "Hi, I need a meeting room on 8 Dec for our design review.",
+        "Sure. How many people will attend, and do you need any equip",
+        "Six people, and we need video conferencing.",
+        "Got it. What time should it start, and for how long?",
+        "10:00 for one hour. Ideally on floor 3 near my team.",
+        "Kaveri (floor 3, 8 seats, video conferencing) is free on 8 D",
+        "Before that, when does the facilities desk close today?"
+      ],
+      "context": "assistant: The facilities desk is staffed from 08:00 to 20:00 IST on working days. Rooms can only be booked inside those hours.\nuser: And is the Hampi projector fixed yet? It was flickering last week.\nassistant: There is an open maintenance ticket for the Hampi projector. The facilities team has not closed it yet, so I would avoid Hampi for presentations.\nuser: Okay. What is the rule if I need to cancel a room later?\nassistant: You can cancel your own booking before it starts. I will ask you to confirm the cancellation, and other employees cannot cancel it for you.\nuser: Fine. Yes, go ahead and book the room we discussed."
+    },
+    "B_structured_plus_recent_4": {
+      "strategy": "structured_plus_recent(4,preserve_active)",
+      "history_budget": 600,
+      "tokens": 160,
+      "facts": {
+        "date": true,
+        "group_size": true,
+        "equipment": true,
+        "start_time": true,
+        "duration": true,
+        "floor": true,
+        "room": true,
+        "action_id": true
+      },
+      "facts_kept": 8,
+      "facts_total": 8,
+      "dropped": [
+        "Hi, I need a meeting room on 8 Dec for our design review.",
+        "Sure. How many people will attend, and do you need any equip",
+        "Six people, and we need video conferencing.",
+        "Got it. What time should it start, and for how long?",
+        "10:00 for one hour. Ideally on floor 3 near my team.",
+        "Kaveri (floor 3, 8 seats, video conferencing) is free on 8 D",
+        "Before that, when does the facilities desk close today?",
+        "The facilities desk is staffed from 08:00 to 20:00 IST on wo",
+        "And is the Hampi projector fixed yet? It was flickering last"
+      ],
+      "context": "Active request: intent=book_room; room_name=Kaveri; booking_date=2026-12-08; start_time=10:00; duration_hours=1; capacity=6; equipment=['video conferencing']; floor=3; action_id=A-7f3c; status=awaiting_approval\nassistant: There is an open maintenance ticket for the Hampi projector. The facilities team has not closed it yet, so I would avoid Hampi for presentations.\nuser: Okay. What is the rule if I need to cancel a room later?\nassistant: You can cancel your own booking before it starts. I will ask you to confirm the cancellation, and other employees cannot cancel it for you.\nuser: Fine. Yes, go ahead and book the room we discussed."
+    },
+    "C_pressure_oldest_first": {
+      "strategy": "recent_window(13,oldest_first)",
+      "history_budget": 150,
+      "tokens": 126,
+      "facts": {
+        "date": false,
+        "group_size": false,
+        "equipment": false,
+        "start_time": false,
+        "duration": false,
+        "floor": false,
+        "room": false,
+        "action_id": false
+      },
+      "facts_kept": 0,
+      "facts_total": 8,
+      "dropped": [
+        "Hi, I need a meeting room on 8 Dec for our design review.",
+        "Sure. How many people will attend, and do you need any equip",
+        "Six people, and we need video conferencing.",
+        "Got it. What time should it start, and for how long?",
+        "10:00 for one hour. Ideally on floor 3 near my team.",
+        "Kaveri (floor 3, 8 seats, video conferencing) is free on 8 D",
+        "Before that, when does the facilities desk close today?",
+        "The facilities desk is staffed from 08:00 to 20:00 IST on wo"
+      ],
+      "context": "user: And is the Hampi projector fixed yet? It was flickering last week.\nassistant: There is an open maintenance ticket for the Hampi projector. The facilities team has not closed it yet, so I would avoid Hampi for presentations.\nuser: Okay. What is the rule if I need to cancel a room later?\nassistant: You can cancel your own booking before it starts. I will ask you to confirm the cancellation, and other employees cannot cancel it for you.\nuser: Fine. Yes, go ahead and book the room we discussed."
+    },
+    "D_pressure_preserve_active": {
+      "strategy": "recent_window(13,preserve_active)",
+      "history_budget": 150,
+      "tokens": 128,
+      "facts": {
+        "date": true,
+        "group_size": true,
+        "equipment": true,
+        "start_time": true,
+        "duration": true,
+        "floor": true,
+        "room": true,
+        "action_id": true
+      },
+      "facts_kept": 8,
+      "facts_total": 8,
+      "dropped": [
+        "Hi, I need a meeting room on 8 Dec for our design review.",
+        "Sure. How many people will attend, and do you need any equip",
+        "Got it. What time should it start, and for how long?",
+        "Before that, when does the facilities desk close today?",
+        "The facilities desk is staffed from 08:00 to 20:00 IST on wo",
+        "And is the Hampi projector fixed yet? It was flickering last",
+        "There is an open maintenance ticket for the Hampi projector."
+      ],
+      "context": "user: Six people, and we need video conferencing.\nuser: 10:00 for one hour. Ideally on floor 3 near my team.\nassistant: Kaveri (floor 3, 8 seats, video conferencing) is free on 8 Dec from 10:00 to 11:00. Shall I book it? Reference A-7f3c.\nuser: Okay. What is the rule if I need to cancel a room later?\nassistant: You can cancel your own booking before it starts. I will ask you to confirm the cancellation, and other employees cannot cancel it for you.\nuser: Fine. Yes, go ahead and book the room we discussed."
+    }
+  },
+  "per_turn": {
+    "A_recent_window_6": [
+      {
+        "turn": 1,
+        "tokens": 16,
+        "facts_kept": 1,
+        "messages_kept": 1
+      },
+      {
+        "turn": 2,
+        "tokens": 48,
+        "facts_kept": 3,
+        "messages_kept": 3
+      },
+      {
+        "turn": 3,
+        "tokens": 79,
+        "facts_kept": 6,
+        "messages_kept": 5
+      },
+      {
+        "turn": 4,
+        "tokens": 111,
+        "facts_kept": 8,
+        "messages_kept": 6
+      },
+      {
+        "turn": 5,
+        "tokens": 129,
+        "facts_kept": 7,
+        "messages_kept": 6
+      },
+      {
+        "turn": 6,
+        "tokens": 153,
+        "facts_kept": 7,
+        "messages_kept": 6
+      },
+      {
+        "turn": 7,
+        "tokens": 158,
+        "facts_kept": 0,
+        "messages_kept": 6
+      }
+    ],
+    "B_structured_plus_recent_4": [
+      {
+        "turn": 1,
+        "tokens": 31,
+        "facts_kept": 1,
+        "messages_kept": 1
+      },
+      {
+        "turn": 2,
+        "tokens": 74,
+        "facts_kept": 3,
+        "messages_kept": 3
+      },
+      {
+        "turn": 3,
+        "tokens": 100,
+        "facts_kept": 6,
+        "messages_kept": 4
+      },
+      {
+        "turn": 4,
+        "tokens": 132,
+        "facts_kept": 8,
+        "messages_kept": 4
+      },
+      {
+        "turn": 5,
+        "tokens": 151,
+        "facts_kept": 8,
+        "messages_kept": 4
+      },
+      {
+        "turn": 6,
+        "tokens": 158,
+        "facts_kept": 8,
+        "messages_kept": 4
+      },
+      {
+        "turn": 7,
+        "tokens": 160,
+        "facts_kept": 8,
+        "messages_kept": 4
+      }
+    ],
+    "C_pressure_oldest_first": [
+      {
+        "turn": 1,
+        "tokens": 16,
+        "facts_kept": 1,
+        "messages_kept": 1
+      },
+      {
+        "turn": 2,
+        "tokens": 48,
+        "facts_kept": 3,
+        "messages_kept": 3
+      },
+      {
+        "turn": 3,
+        "tokens": 79,
+        "facts_kept": 6,
+        "messages_kept": 5
+      },
+      {
+        "turn": 4,
+        "tokens": 127,
+        "facts_kept": 8,
+        "messages_kept": 7
+      },
+      {
+        "turn": 5,
+        "tokens": 129,
+        "facts_kept": 7,
+        "messages_kept": 6
+      },
+      {
+        "turn": 6,
+        "tokens": 121,
+        "facts_kept": 0,
+        "messages_kept": 5
+      },
+      {
+        "turn": 7,
+        "tokens": 126,
+        "facts_kept": 0,
+        "messages_kept": 5
+      }
+    ],
+    "D_pressure_preserve_active": [
+      {
+        "turn": 1,
+        "tokens": 16,
+        "facts_kept": 1,
+        "messages_kept": 1
+      },
+      {
+        "turn": 2,
+        "tokens": 48,
+        "facts_kept": 3,
+        "messages_kept": 3
+      },
+      {
+        "turn": 3,
+        "tokens": 79,
+        "facts_kept": 6,
+        "messages_kept": 5
+      },
+      {
+        "turn": 4,
+        "tokens": 127,
+        "facts_kept": 8,
+        "messages_kept": 7
+      },
+      {
+        "turn": 5,
+        "tokens": 126,
+        "facts_kept": 8,
+        "messages_kept": 6
+      },
+      {
+        "turn": 6,
+        "tokens": 133,
+        "facts_kept": 8,
+        "messages_kept": 6
+      },
+      {
+        "turn": 7,
+        "tokens": 128,
+        "facts_kept": 8,
+        "messages_kept": 6
+      }
+    ],
+    "full_history": [
+      {
+        "turn": 1,
+        "tokens": 19
+      },
+      {
+        "turn": 2,
+        "tokens": 55
+      },
+      {
+        "turn": 3,
+        "tokens": 89
+      },
+      {
+        "turn": 4,
+        "tokens": 141
+      },
+      {
+        "turn": 5,
+        "tokens": 195
+      },
+      {
+        "turn": 6,
+        "tokens": 254
+      },
+      {
+        "turn": 7,
+        "tokens": 310
+      }
+    ]
+  }
+}

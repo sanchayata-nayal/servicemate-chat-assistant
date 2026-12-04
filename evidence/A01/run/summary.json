@@ -1,0 +1,182 @@
+{
+  "checks": {
+    "zero_bookings_before_approval": true,
+    "same_proposal_after_restart": true,
+    "same_action_id_after_restart": true,
+    "approval_creates_one_booking": true,
+    "replay_creates_no_extra_booking": true
+  },
+  "all_passed": true,
+  "phases": {
+    "start": {
+      "phase": "start",
+      "employee_id": "EMP101",
+      "conversation_id": "conv-a01-demo",
+      "pending_proposal": {
+        "room_name": "Kaveri",
+        "booking_date": "2026-12-05",
+        "start_time": "15:00",
+        "duration_hours": 0.5,
+        "capacity": 6,
+        "equipment": [
+          "VC"
+        ],
+        "action_id": "66161088-2022-48c5-982f-3fb15a0829c2",
+        "text": "I can book Kaveri on 2026-12-05 at 15:00 for 0.5 h (6 people). Shall I go ahead? (yes/no)"
+      },
+      "bookings_before_approval": 0
+    },
+    "resume": {
+      "phase": "resume",
+      "employee_id": "EMP101",
+      "conversation_id": "conv-a01-demo",
+      "pending_proposal_after_restart": {
+        "room_name": "Kaveri",
+        "booking_date": "2026-12-05",
+        "start_time": "15:00",
+        "duration_hours": 0.5,
+        "capacity": 6,
+        "equipment": [
+          "VC"
+        ],
+        "action_id": "66161088-2022-48c5-982f-3fb15a0829c2",
+        "text": "I can book Kaveri on 2026-12-05 at 15:00 for 0.5 h (6 people). Shall I go ahead? (yes/no)"
+      },
+      "status": "booked",
+      "result": {
+        "status": "SUCCESS",
+        "message": "Room booked successfully.",
+        "data": {
+          "booking_id": "BK-9c276196ce0f4b168dbb869a7e2dd8cb",
+          "action_id": "66161088-2022-48c5-982f-3fb15a0829c2",
+          "employee_id": "EMP101",
+          "room_name": "Kaveri",
+          "booking_date": "2026-12-05",
+          "start_time": "15:00",
+          "end_time": "15:30"
+        }
+      },
+      "bookings_after_approval": 1
+    },
+    "replay": {
+      "phase": "replay",
+      "employee_id": "EMP101",
+      "conversation_id": "conv-a01-demo",
+      "pending_after_completion": null,
+      "status": "booked",
+      "bookings_after_replay": 1
+    }
+  },
+  "checkpoint_trace": [
+    {
+      "checkpoint_id": "1f1eff80-51c3-6ab4-bfff-05338cd8840d",
+      "step": -1,
+      "source": "input",
+      "channels": [],
+      "pending_writes": [
+        "employee_id",
+        "conversation_id",
+        "session_date",
+        "request",
+        "memory_context",
+        "pending_preference",
+        "messages",
+        "branch:to:propose"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1eff80-51cb-6799-8000-82d690584c2a",
+      "step": 0,
+      "source": "loop",
+      "channels": [
+        "branch:to:propose",
+        "conversation_id",
+        "employee_id",
+        "memory_context",
+        "messages",
+        "pending_preference",
+        "request",
+        "session_date"
+      ],
+      "pending_writes": [
+        "proposal",
+        "action_id",
+        "status",
+        "messages",
+        "branch:to:await_approval"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1eff80-51d0-6b19-8001-ff580ab2ed24",
+      "step": 1,
+      "source": "loop",
+      "channels": [
+        "action_id",
+        "branch:to:await_approval",
+        "conversation_id",
+        "employee_id",
+        "memory_context",
+        "messages",
+        "pending_preference",
+        "proposal",
+        "request",
+        "session_date",
+        "status"
+      ],
+      "pending_writes": [
+        "__resume__",
+        "__resume__",
+        "__interrupt__",
+        "approval",
+        "messages",
+        "branch:to:execute"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1eff80-6975-6cce-8002-41d4b4d27d4f",
+      "step": 2,
+      "source": "loop",
+      "channels": [
+        "action_id",
+        "approval",
+        "branch:to:execute",
+        "conversation_id",
+        "employee_id",
+        "memory_context",
+        "messages",
+        "pending_preference",
+        "proposal",
+        "request",
+        "session_date",
+        "status"
+      ],
+      "pending_writes": [
+        "result",
+        "status",
+        "messages"
+      ]
+    },
+    {
+      "checkpoint_id": "1f1eff80-69cb-6e15-8003-8f6bfe5715f5",
+      "step": 3,
+      "source": "loop",
+      "channels": [
+        "action_id",
+        "approval",
+        "conversation_id",
+        "employee_id",
+        "memory_context",
+        "messages",
+        "pending_preference",
+        "proposal",
+        "request",
+        "result",
+        "session_date",
+        "status"
+      ],
+      "pending_writes": [
+        "__resume__"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+﻿Retrieval: {"recency": {"hit@1": 0.125, "hit@3": 0.375, "mrr": 0.229, "avg_context_tokens": 53.0}, "relevance": {"hit@1": 1.0, "hit@3": 1.0, "mrr": 1.0, "avg_context_tokens": 21.1}}
+PASS  preference_absent_in_table
+PASS  old_value_3_not_in_context
+PASS  forgotten_value_5_not_in_context
+PASS  forgotten_value_not_in_storage_or_checkpoints
+PASS  old_value_3_not_in_storage_or_checkpoints
+PASS  declined_preference_never_stored
+PASS  past_event_still_recalled
+PASS  other_employee_isolated
+PASS  each_visit_new_conversation_id

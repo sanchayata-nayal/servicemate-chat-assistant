@@ -1,0 +1,45 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\aishw\ConAI\servicemate-chat-assistant\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\aishw\ConAI\servicemate-chat-assistant
+configfile: pyproject.toml
+plugins: anyio-4.16.0, langsmith-0.16.8
+collecting ... collected 29 items
+
+tests/test_memory.py::test_a01_fresh_process_restart_resumes_same_proposal_and_books_once PASSED [  3%]
+tests/test_memory.py::test_a01_thread_is_bound_to_employee PASSED        [  6%]
+tests/test_memory.py::test_a01_decline_creates_nothing PASSED            [ 10%]
+tests/test_memory.py::test_a01_rejects_bad_ids PASSED                    [ 13%]
+tests/test_memory.py::test_a02_unapproved_preference_is_absent PASSED    [ 17%]
+tests/test_memory.py::test_a02_only_permitted_keys PASSED                [ 20%]
+tests/test_memory.py::test_a02_update_keeps_only_current_value PASSED    [ 24%]
+tests/test_memory.py::test_a02_forget_removes_value_everywhere_including_checkpoints_and_after_restart PASSED [ 27%]
+tests/test_memory.py::test_a02_employees_are_isolated PASSED             [ 31%]
+tests/test_memory.py::test_a02_describe_memory_is_truthful PASSED        [ 34%]
+tests/test_memory.py::test_a02_short_numbers_are_not_scrubbed_blindly PASSED [ 37%]
+tests/test_memory.py::test_a03_structured_state_survives_small_window PASSED [ 41%]
+tests/test_memory.py::test_a03_preserve_active_trims_chitchat_first PASSED [ 44%]
+tests/test_memory.py::test_a03_unknown_state_field_rejected PASSED       [ 48%]
+tests/test_memory.py::test_a04_relevance_beats_recency_for_older_event PASSED [ 51%]
+tests/test_memory.py::test_a04_future_events_not_retrieved PASSED        [ 55%]
+tests/test_memory.py::test_a04_three_dated_visits_end_to_end PASSED      [ 58%]
+tests/test_memory.py::test_a05_demo_service_resume_after_restart_books_once PASSED [ 62%]
+tests/test_memory.py::test_a05_missing_detail_and_out_of_scope PASSED    [ 65%]
+tests/test_memory.py::test_a05_new_visit_recalls_memory_and_forget_scrubs_transcript PASSED [ 68%]
+tests/test_memory.py::test_a05_streamlit_screen_runs_with_sample_replies PASSED [ 72%]
+tests/test_memory.py::test_memory_adapter_passes_frozen_memory_cases PASSED [ 75%]
+tests/test_memory.py::test_a01_slot_taken_while_approval_waits_gives_conflict PASSED [ 79%]
+tests/test_memory.py::test_a05_cancel_by_chat_asks_first_and_only_own_bookings PASSED [ 82%]
+tests/test_memory.py::test_a05_maintenance_ticket_needs_room_and_yes PASSED [ 86%]
+tests/test_memory.py::test_a05_unreliable_backend_recovers_or_stops[once-1-retried and it worked] PASSED [ 89%]
+tests/test_memory.py::test_a05_unreliable_backend_recovers_or_stops[down-0-nothing was booked] PASSED [ 93%]
+tests/test_memory.py::test_a05_calendar_only_for_own_confirmed_booking PASSED [ 96%]
+tests/test_memory.py::test_a05_tool_reason_and_bare_answers PASSED       [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\langsmith\_internal\_beta_decorator.py:92: 17 warnings
+  C:\Users\aishw\ConAI\servicemate-chat-assistant\.venv\Lib\site-packages\langsmith\_internal\_beta_decorator.py:92: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(func):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====================== 29 passed, 17 warnings in 36.53s =======================
