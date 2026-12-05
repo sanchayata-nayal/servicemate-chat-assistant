@@ -1,0 +1,51 @@
+employee_id,full_name,department,floor,status
+EMP101,Arjun Menon,Engineering,3,ACTIVE
+EMP102,Divya Kulkarni,Finance,4,ACTIVE
+EMP103,Rahul Shetty,Human Resources,2,ACTIVE
+EMP104,Bhavya Gowda,Legal,4,ACTIVE
+EMP105,Ananya Naidu,Design,5,ACTIVE
+EMP106,Tarun Patil,Sales,6,ACTIVE
+EMP107,Manoj Pillai,Human Resources,6,ACTIVE
+EMP108,Shruti Shenoy,Design,6,ACTIVE
+EMP109,Pooja Naidu,Sales,6,ACTIVE
+EMP110,Rajesh Desai,IT Support,1,ACTIVE
+EMP111,Lakshmi Pillai,IT Support,4,ACTIVE
+EMP112,Sneha Shenoy,Finance,3,ACTIVE
+EMP113,Karthik Kamath,IT Support,2,ACTIVE
+EMP114,Sowmya Iyer,Engineering,4,ACTIVE
+EMP115,Deepa Rao,IT Support,4,ACTIVE
+EMP116,Kiran Acharya,Finance,6,ACTIVE
+EMP117,Arvind Joshi,Engineering,2,ACTIVE
+EMP118,Ganesh Murthy,Engineering,3,ACTIVE
+EMP119,Swati Gowda,IT Support,6,ACTIVE
+EMP120,Meera Joshi,Design,5,ACTIVE
+EMP121,Arvind Acharya,Engineering,5,ACTIVE
+EMP122,Sandeep Gowda,Human Resources,2,ACTIVE
+EMP123,Prakash Bhat,Legal,1,ACTIVE
+EMP124,Shruti Nair,Legal,6,ACTIVE
+EMP125,Sneha Hegde,Design,3,ACTIVE
+EMP126,Suresh Gowda,IT Support,1,ACTIVE
+EMP127,Neha Naidu,Design,2,ACTIVE
+EMP128,Deepa Hegde,Operations,3,ACTIVE
+EMP129,Karthik Shenoy,Human Resources,2,ACTIVE
+EMP130,Bhavya Reddy,IT Support,4,ACTIVE
+EMP131,Pooja Nair,Engineering,2,ACTIVE
+EMP132,Sowmya Pillai,Design,6,ACTIVE
+EMP133,Tarun Hegde,Engineering,1,ACTIVE
+EMP134,Prakash Desai,Operations,3,ACTIVE
+EMP135,Ajay Gowda,Operations,3,ACTIVE
+EMP136,Vikram Shenoy,Legal,3,ACTIVE
+EMP137,Sandeep Patil,Design,5,ACTIVE
+EMP138,Deepa Kamath,Design,1,ACTIVE
+EMP139,Kavya Gowda,Operations,1,ACTIVE
+EMP140,Arvind Iyer,Sales,5,ACTIVE
+EMP141,Ganesh Hegde,Legal,3,ACTIVE
+EMP142,Prakash Pillai,Finance,3,ACTIVE
+EMP143,Sowmya Reddy,Engineering,3,ACTIVE
+EMP144,Vikram Bhat,Finance,5,ACTIVE
+EMP145,Ritu Acharya,Engineering,4,ACTIVE
+EMP146,Harish Shenoy,Operations,3,ACTIVE
+EMP147,Nikhil Reddy,Engineering,3,ACTIVE
+EMP148,Neha Iyer,Sales,6,ACTIVE
+EMP149,Ganesh Rao,Sales,3,ACTIVE
+EMP150,Shruti Iyer,Human Resources,6,ACTIVE

@@ -1,0 +1,7 @@
+{
+  "_readme": "Assumed daily workload for the monthly cost estimate (Task 5c). Justify each number in the report.",
+  "employees_on_campus": 50,
+  "conversations_per_day": 120,
+  "working_days_per_month": 22,
+  "justification": "50 employees (synthetic campus) x about 2.4 facilities conversations per working day (book / cancel / report), 22 working days a month. Change and re-run if the team agrees on a different assumption."
+}

@@ -1,0 +1,19 @@
+{
+  "_readme": "Fill rates (USD per 1M tokens) from the provider's published pricing page and record the URL and the date you checked it. Leave null until verified - cost.py refuses to run on null rates.",
+  "models": {
+    "gemini-model-id-here": {
+      "input_per_million_usd": null,
+      "output_per_million_usd": null,
+      "source_url": "",
+      "checked_on": ""
+    },
+    "@cf/openai/gpt-oss-20b": {
+      "input_per_million_usd": null,
+      "output_per_million_usd": null,
+      "source_url": "",
+      "checked_on": ""
+    }
+  },
+  "usd_to_inr": null,
+  "usd_to_inr_source": ""
+}
