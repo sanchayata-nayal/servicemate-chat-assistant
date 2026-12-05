@@ -1,0 +1,4 @@
+﻿A_recent_window_6              tokens= 158 facts=0/8 missing=['date', 'group_size', 'equipment', 'start_time', 'duration', 'floor', 'room', 'action_id']
+B_structured_plus_recent_4     tokens= 160 facts=8/8 missing=[]
+C_pressure_oldest_first        tokens= 126 facts=0/8 missing=['date', 'group_size', 'equipment', 'start_time', 'duration', 'floor', 'room', 'action_id']
+D_pressure_preserve_active     tokens= 128 facts=8/8 missing=[]

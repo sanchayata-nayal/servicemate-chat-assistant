@@ -1,0 +1,98 @@
+{
+  "retrieval": {
+    "recency": {
+      "hit@1": 0.125,
+      "hit@3": 0.375,
+      "mrr": 0.229,
+      "avg_context_tokens": 53.0
+    },
+    "relevance": {
+      "hit@1": 1.0,
+      "hit@3": 1.0,
+      "mrr": 1.0,
+      "avg_context_tokens": 21.1
+    }
+  },
+  "visits": {
+    "1": {
+      "visit": 1,
+      "session_date": "2026-12-07",
+      "employee_id": "EMP101",
+      "conversation_id": "visit1-1102fe4a",
+      "previous_conversations": [],
+      "context_at_start": "Known preferences (saved with consent):\n- none\nRelevant past events:\n- [2026-11-10] Booked Kaveri for the monthly design review (6 people, video conferencing), 10:00-11:00",
+      "proposal": "I can book Kaveri on 2026-12-08 at 10:00 for 1 h (6 people). Shall I go ahead? (yes/no)",
+      "booking": {
+        "status": "SUCCESS",
+        "message": "stub booking (memory test only)",
+        "data": {
+          "booking_id": "BK-STUB-bee67030"
+        }
+      },
+      "consent_question_floor": "Would you like me to remember 'Preferred floor: 3' for your future visits? You can ask me to change or forget it at any time. (yes/no)",
+      "consent_floor_saved": true,
+      "consent_question_room": "Would you like me to remember 'Preferred room: Hampi' for your future visits? You can ask me to change or forget it at any time. (yes/no)",
+      "consent_room_saved": false
+    },
+    "2": {
+      "visit": 2,
+      "session_date": "2026-12-09",
+      "employee_id": "EMP101",
+      "conversation_id": "visit2-fd36667b",
+      "previous_conversations": [
+        "visit1-1102fe4a"
+      ],
+      "context_relevance": "Known preferences (saved with consent):\n- Preferred floor: 3\nRelevant past events:\n- [2026-12-07] Booked Kaveri for the design review on 2026-12-08, 10:00-11:00\n- [2026-11-10] Booked Kaveri for the monthly design review (6 people, video conferencing), 10:00-11:00",
+      "context_recency": "Known preferences (saved with consent):\n- Preferred floor: 3\nRelevant past events:\n- [2026-12-07] Booked Kaveri for the design review on 2026-12-08, 10:00-11:00\n- [2026-12-02] Reported that the Kaveri AC was too cold (ticket TKT-3044)\n- [2026-12-01] Booked Narmada for a quick vendor call, 16:00-16:30",
+      "consent_question_floor": "Would you like me to remember 'Preferred floor: 5' for your future visits? You can ask me to change or forget it at any time. (yes/no)",
+      "update_saved": true,
+      "preferred_floor_now": "5",
+      "left_pending_with_value_in_checkpoint": true
+    },
+    "3": {
+      "visit": 3,
+      "session_date": "2026-12-11",
+      "employee_id": "EMP101",
+      "conversation_id": "visit3-f887ef2f",
+      "previous_conversations": [
+        "visit1-1102fe4a",
+        "visit2-fd36667b"
+      ],
+      "context_at_start": "Known preferences (saved with consent):\n- Preferred floor: 5\nRelevant past events:\n- none",
+      "what_do_you_remember": "Saved preferences: Preferred floor: 5. I also keep 9 note(s) about past requests, most recently: [2026-12-07] Booked Kaveri for the design review on 2026-12-08, 10:00-11:00. Say 'forget my <preference>' or 'forget everything' to remove them.",
+      "forget_report": {
+        "employee_id": "EMP101",
+        "key": "preferred_floor",
+        "preference_rows_deleted": 1,
+        "summaries_scrubbed": 1,
+        "events_scrubbed": 0,
+        "checkpoint_rows_scrubbed": 5
+      },
+      "what_do_you_remember_after_forget": "I also keep 9 note(s) about past requests, most recently: [2026-12-07] Booked Kaveri for the design review on 2026-12-08, 10:00-11:00. Say 'forget my <preference>' or 'forget everything' to remove them."
+    },
+    "4": {
+      "visit": 4,
+      "session_date": "2026-12-11",
+      "employee_id": "EMP101",
+      "conversation_id": "visit4-48251567",
+      "previous_conversations": [
+        "visit1-1102fe4a",
+        "visit2-fd36667b"
+      ],
+      "context_after_restart": "Known preferences (saved with consent):\n- none\nRelevant past events:\n- none",
+      "checks": {
+        "preference_absent_in_table": true,
+        "old_value_3_not_in_context": true,
+        "forgotten_value_5_not_in_context": true,
+        "forgotten_value_not_in_storage_or_checkpoints": true,
+        "old_value_3_not_in_storage_or_checkpoints": true,
+        "declined_preference_never_stored": true,
+        "past_event_still_recalled": true,
+        "other_employee_isolated": true,
+        "each_visit_new_conversation_id": true
+      },
+      "all_passed": true
+    }
+  },
+  "all_passed": true
+}

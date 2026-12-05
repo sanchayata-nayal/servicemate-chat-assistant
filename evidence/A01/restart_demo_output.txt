@@ -1,0 +1,9 @@
+﻿PASS  zero_bookings_before_approval
+PASS  same_proposal_after_restart
+PASS  same_action_id_after_restart
+PASS  approval_creates_one_booking
+PASS  replay_creates_no_extra_booking
+
+Booking ID: BK-9c276196ce0f4b168dbb869a7e2dd8cb
+Action ID:  66161088-2022-48c5-982f-3fb15a0829c2
+Summary written to evidence\A01\run\summary.json
