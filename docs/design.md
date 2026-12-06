@@ -35,7 +35,7 @@ The graph has three nodes. **Understand** handles exact policy questions, memory
 | Book a room for eight with VC | Fixed workflow | The normal sequence is predictable. Check, propose, ask, execute, verify. |
 | Book Kaveri, another room is fine | Bounded ReAct | A result of zero eligible rooms, or a conflict after approval, can change the next permitted search. It still waits for approval before a new write. |
 
-## What, why and how for each Mimi task
+## Implementation decisions
 
 ### M01 · Repository and setup
 
@@ -77,11 +77,9 @@ The prompt files share the same output contract. V1 supplies instructions. V2 ad
 
 Follow one case ID in the JSONL log. Lifecycle records show the route and decisions. The provider and tool records carry call outcome, latency and usage when reported. The case checks verify SQLite, so a plausible reply alone cannot pass. The paired collision demo starts from the same seed in both modes, inserts the same competing booking, checks the first approval makes zero rows for EMP101, and verifies the different outcomes after the conflict.
 
-### M09 · Measure the fast path and hand off your review
+### M09 · Measure the policy fast path
 
 The direct-policy option can be switched off with CLI flag --model-policy or evaluator setting SERVICEMATE_DIRECT_POLICY=false. The model route still uses the team's policy text in the reply. This gives a paired comparison of the same expected answer with different call counts. Evidence belongs in the report alongside dated prices and the stated workload assumption.
-
-Review Aishwarya's interface and its integration as a human teammate. Start with the Cancel button and with the checkpoint resume behavior. The technical review notes and reproducible checks are in verification.md.
 
 ## State and privacy
 

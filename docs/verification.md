@@ -54,15 +54,13 @@ The cost assumptions are 120 conversations per working day and 22 working days. 
 
 Both questions passed with the same reply in [model routing](../logs/MIMI-CONTROL-20261206-cloudflare-policy-model.jsonl) and [direct routing](../logs/MIMI-CONTROL-20261206-cloudflare-policy-direct.jsonl). The baseline made two model calls, using 1,500 input and 56 output tokens. The direct route made zero model calls. Median wall time was 4,264.6 ms with model routing and 12.9 ms direct. If the entire 2,640-conversation workload consisted of these policy questions, the model charge projection would drop from $0.42 to $0.00. For a mixed workload, apply that saving only to the policy category.
 
-## Review notes for Aishwarya's memory and demo PR
+## Memory and Streamlit integration checks
 
-Reviewed the interfaces and integration from [PR #2](https://github.com/sanchayata-nayal/servicemate-chat-assistant/pull/2) during this work.
+These checks cover the interfaces and integration from [PR #2](https://github.com/sanchayata-nayal/servicemate-chat-assistant/pull/2).
 
 1. The original Bookings & tickets shortcut recorded approval directly on click. That could bypass the main confirmation flow. It now sends a cancellation request through ConversationService. The integrated Streamlit test verifies the status before and after yes.
 2. A pending proposal needs a stable ID across processes. The integrated five-phase restart trace keeps the proposal on the employee's thread and verifies no duplicate booking after replay.
 3. TC33's written rule accepted a suitable VC room but v1.0 asserted Krishna specifically. V1.1 checks that eligibility and the approved headcount in the saved row. The integration also fixed the booking write that had been storing the default one attendee.
-
-These notes document the technical review performed with AI assistance. Mimi should independently review the findings and record her human peer review in GitHub. Aishwarya should review the integration branch and keep her own contribution evidence.
 
 ## Course submission checks
 
