@@ -187,6 +187,7 @@ def test_streamlit_guided_booking_waits_for_room_selection_and_approval(tmp_path
     assert bookings(office) == 200
 
     assert ui.button(key="confirm_action")
+    assert not any((button.key or "").startswith("choose_room_") for button in ui.button)
     ui.button(key="confirm_action").click().run()
     assert not ui.exception
     assert bookings(office) == 201

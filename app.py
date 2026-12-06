@@ -21,6 +21,7 @@ from servicemate.desk_booking import show_booking_wizard, show_room_choices
 from servicemate.desk_copy import GREETING, assistant_copy, user_copy
 from servicemate.desk_history import show_history
 from servicemate.desk_records import CANCELLED, TICKETS, UPCOMING, display_date, display_time, issue_text, show_records
+from servicemate.desk_widgets import card_button, card_loading
 from servicemate.event_log import EventLogger
 from servicemate.memory.checkpoints import list_conversations, thread_id_for
 from servicemate.memory.long_term import PREFERENCE_KEYS
@@ -148,8 +149,8 @@ def show_welcome(first_name):
     )
 
 
-def show_approval(pending, submit):
-    with st.container(border=True, key="approval_panel"):
+def show_approval(pending, submit, *, loading_key=None):
+    with st.container(border=True, key="approval_panel_busy" if loading_key else "approval_panel"):
         st.badge("Approval required", icon=":material/pending_actions:", color="primary")
         kind = pending["kind"]
         if kind == "booking":
@@ -177,10 +178,18 @@ def show_approval(pending, submit):
 
         st.caption("Your changes will be saved after you confirm.")
         approve, decline = st.columns(2)
-        if approve.button("Yes, confirm", key="confirm_action", type="primary", icon=":material/check:", width="stretch"):
-            submit("yes")
-        if decline.button("No, decline", key="decline_action", width="stretch"):
-            submit("no")
+        for column, key, label, answer, status in (
+            (approve, "confirm_action", "Yes, confirm", "yes", "Confirming…"),
+            (decline, "decline_action", "No, decline", "no", "Dismissing…"),
+        ):
+            with column:
+                style = "primary" if answer == "yes" else "secondary"
+                if loading_key == key:
+                    card_loading(status)
+                elif loading_key:
+                    st.button(label, key=f"{key}_busy", width="stretch", disabled=True, type=style)
+                elif card_button(label, loading=status, key=key, width="stretch", type=style):
+                    submit(answer, source=key)
 
 
 def report_problem(submit):
@@ -220,47 +229,51 @@ def show_message(role, text, index):
         st.empty().markdown(text)
 
 
-def show_turn(queued, index, process, animate):
+def start_turn(queued, index):
     show_message("user", user_copy(queued["message"]), index)
     with st.container(key=f"chat_assistant_{index + 1}"), st.chat_message("assistant", avatar=":material/apartment:"):
         indicator = st.empty()
-        show_reply_status(indicator, "Working on your request…")
-        started = monotonic()
-        retry_started = None
-        retry_tool = None
-        next_status = "Preparing your reply…"
+        label = "Opening cancellation review…" if queued.get("source") == "cancel_booking" else "Working on your request…"
+        show_reply_status(indicator, label)
+    return indicator
 
-        def on_tool_event(event):
-            nonlocal retry_started, retry_tool, next_status
-            if event["event"] == "RETRY_WAIT":
-                retry_tool = event["tool_name"]
-                next_status = "Preparing your reply…"
-                if retry_started is None:
-                    retry_started = monotonic()
-                    show_reply_status(indicator, "The office system didn’t respond. Retrying…")
-            elif event["tool_name"] == retry_tool:
-                if event["event"] == "CIRCUIT_OPENED":
-                    next_status = "The office system is unavailable. Preparing an update…"
-                elif event["event"] == "ATTEMPT" and event["status"] == "SUCCESS":
-                    next_status = "The retry succeeded. Preparing your reply…"
 
-        response, search, record_view = process(
-            queued["conversation"], queued["message"], queued.get("action"), on_tool_event,
-        )
-        if retry_started is not None:
-            deadline = max(started + RETRY_REPLY_PAUSE, retry_started + RETRY_STATUS_MINIMUM)
-            sleep(max(0.0, deadline - 1.1 - monotonic()))
-            show_reply_status(indicator, next_status)
-            sleep(max(0.0, deadline - monotonic()))
-        elif animate:
-            sleep(max(0.0, REPLY_PAUSE - (monotonic() - started)))
-        text = assistant_copy(response.reply, response.pending_proposal)
-        if animate:
-            type_reply(indicator, text)
-        else:
-            indicator.markdown(text)
-    show_tool_activity(getattr(response, "tool_activity", []), index + 1)
-    return response.pending_proposal, search, record_view
+def finish_turn(queued, indicator, process, animate):
+    started = monotonic()
+    retry_started = None
+    retry_tool = None
+    next_status = "Preparing your reply…"
+
+    def on_tool_event(event):
+        nonlocal retry_started, retry_tool, next_status
+        if event["event"] == "RETRY_WAIT":
+            retry_tool = event["tool_name"]
+            next_status = "Preparing your reply…"
+            if retry_started is None:
+                retry_started = monotonic()
+                show_reply_status(indicator, "The office system didn’t respond. Retrying…")
+        elif event["tool_name"] == retry_tool:
+            if event["event"] == "CIRCUIT_OPENED":
+                next_status = "The office system is unavailable. Preparing an update…"
+            elif event["event"] == "ATTEMPT" and event["status"] == "SUCCESS":
+                next_status = "The retry succeeded. Preparing your reply…"
+
+    response, search, record_view = process(
+        queued["conversation"], queued["message"], queued.get("action"), on_tool_event,
+    )
+    if retry_started is not None:
+        deadline = max(started + RETRY_REPLY_PAUSE, retry_started + RETRY_STATUS_MINIMUM)
+        sleep(max(0.0, deadline - 1.1 - monotonic()))
+        show_reply_status(indicator, next_status)
+        sleep(max(0.0, deadline - monotonic()))
+    elif animate:
+        sleep(max(0.0, REPLY_PAUSE - (monotonic() - started)))
+    text = assistant_copy(response.reply, response.pending_proposal)
+    if animate:
+        type_reply(indicator, text)
+    else:
+        indicator.markdown(text)
+    return response, search, record_view
 
 
 def show_assistant(messages, pending, search, employee, session_date, now, submit, record_view, process, animate,
@@ -285,10 +298,35 @@ def show_assistant(messages, pending, search, employee, session_date, now, submi
                     if demo_mode:
                         show_tool_activity(message.get("tool_activity"), index)
                 if queued:
-                    pending, search, record_view = show_turn(queued, len(messages), process, animate)
+                    indicator = start_turn(queued, len(messages))
+                    with st.container(key=f"turn_activity_{len(messages) + 1}"):
+                        activity = st.empty()
             elif not st.session_state.get("booking_wizard"):
                 show_welcome(EMPLOYEES[employee]["full_name"].split()[0])
 
+            processing_action = st.empty()
+            actions = st.empty()
+        dock = st.empty()
+
+        if queued:
+            source = queued.get("source")
+            with processing_action.container():
+                if pending and source in {"confirm_action", "decline_action"}:
+                    show_approval(pending, submit, loading_key=source)
+                elif search and source and source.startswith("choose_room_"):
+                    card_loading(f"Checking {queued['action']['room_name']}…")
+            with dock.container():
+                if source == "find_rooms":
+                    with st.container(key="booking_wizard_loading"):
+                        card_loading("Finding rooms…")
+                st.chat_input("Message the facilities desk", key="desk_message_busy", disabled=True)
+            response, search, record_view = finish_turn(queued, indicator, process, animate)
+            processing_action.empty()
+            pending = response.pending_proposal
+            with activity.container():
+                show_tool_activity(getattr(response, "tool_activity", []), len(messages) + 1)
+
+        with actions.container():
             if pending:
                 show_approval(pending, submit)
             elif search and not st.session_state.get("booking_wizard"):
@@ -298,18 +336,19 @@ def show_assistant(messages, pending, search, employee, session_date, now, submi
                 for key in ("booking_query", "booking_search_open", "booking_page", "tickets_page"):
                     st.session_state.pop(key, None)
                 open_tab(RECORDS_TAB)
-        if st.session_state.get("booking_wizard") and not pending:
-            show_booking_wizard(now, session_date, EQUIPMENT, submit)
-        placeholder = "Message the facilities desk" if not pending else "Type a correction, or confirm above"
-        if message := st.chat_input(placeholder, key="desk_message", submit_mode="disable"):
-            st.session_state.pop("booking_wizard", None)
-            submit(message)
+        with dock.container():
+            if st.session_state.get("booking_wizard") and not pending:
+                show_booking_wizard(now, session_date, EQUIPMENT, submit)
+            placeholder = "Message the facilities desk" if not pending else "Type a correction, or confirm above"
+            if message := st.chat_input(placeholder, key="desk_message", submit_mode="disable"):
+                st.session_state.pop("booking_wizard", None)
+                submit(message)
 
-        if not pending and not st.session_state.get("booking_wizard"):
-            with st.container(key="quick_actions", horizontal=True, horizontal_alignment="center", gap="small"):
-                st.button("Book a room", key="quick_booking", icon=":material/event_available:", on_click=start_wizard)
-                if st.button("Report a problem", key="quick_maintenance", icon=":material/build:"):
-                    report_problem(submit)
+            if not pending and not st.session_state.get("booking_wizard"):
+                with st.container(key="quick_actions", horizontal=True, horizontal_alignment="center", gap="small"):
+                    st.button("Book a room", key="quick_booking", icon=":material/event_available:", on_click=start_wizard)
+                    if st.button("Report a problem", key="quick_maintenance", icon=":material/build:"):
+                        report_problem(submit)
 
 
 def show_preferences(service, employee, session_date, memory_db):
@@ -376,12 +415,14 @@ def main():
         st.session_state.pop("booking_wizard", None)
         open_tab(ASSISTANT_TAB)
 
-    def submit(message, *, action=None, rerun=True):
+    def submit(message, *, action=None, source=None, rerun=True):
         conversation = st.session_state.get("conversation_id")
         if not conversation:
             conversation, _ = service.new_visit(employee, session_date)
             st.session_state["conversation_id"] = conversation
-        st.session_state["queued_turn"] = {"conversation": conversation, "message": message, "action": action}
+        st.session_state["queued_turn"] = {
+            "conversation": conversation, "message": message, "action": action, "source": source,
+        }
         open_tab(ASSISTANT_TAB, rerun=rerun)
 
     def delete_conversation(conversation):
@@ -442,11 +483,14 @@ def main():
 
     conversation = st.session_state.get("conversation_id")
     pending = service.pending_proposal(employee, conversation) if conversation else None
+    assistant_view = st.empty()
+    records_view = st.empty()
     if view == ASSISTANT_TAB:
+        records_view.empty()
         messages = service.transcript(employee, conversation) if conversation else []
         search = room_search(conversation)
         linked_conversation, record_view = st.session_state.get("record_view_link", (None, None))
-        with st.container(key="desk_chat_layout"):
+        with assistant_view.container(), st.container(key="desk_chat_layout"):
             chat, history = st.columns([3.1, 1], gap="medium")
             with history, st.container(key="desk_chat_history"):
                 show_history(service, memory_db, employee, resume, delete_conversation, conversation,
@@ -458,11 +502,12 @@ def main():
                     process=process, animate=animate, demo_mode=demo_mode,
                 )
     if view == RECORDS_TAB:
+        assistant_view.empty()
         now = datetime.now(IST)
         clock = now.time() if session_date == now.date() else time.min
-        with st.container(key="records_panel"):
+        with records_view.container(), st.container(key="records_panel"):
             show_records(service.office_db, employee, session_date, clock, pending,
-                         cancel=lambda booking_id, _: submit(f"Cancel {booking_id}."))
+                         cancel=lambda booking_id, _: submit(f"Cancel {booking_id}.", source="cancel_booking"))
 
     if st.session_state.pop("show_memory", False):
         @st.dialog("My memory", width="medium")

@@ -5,6 +5,7 @@ from time import time
 
 import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
+from servicemate.desk_widgets import card_button
 
 
 def employee_for_identity(claims, accounts, employees, now):
@@ -40,18 +41,25 @@ def _demo_accounts(employees):
                 if row["status"] == "ACTIVE"
                 and query in f"{row['full_name']} {row['department']} {key}".casefold()
             ]
-            if not matches:
-                st.info("No accounts match your search.")
-                return
-            for key, row in matches[:5]:
-                label = f"**{row['full_name']}**  \n{row['department']}"
-                if st.button(label, key=f"sign_in_{key}", width="stretch", icon=":material/person:"):
-                    st.session_state["demo_employee"] = key
-                    st.rerun()
-            if len(matches) > 5 and query:
-                st.caption("Narrow your search to see more specific matches.")
+            with st.container(key="demo_account_results", height=340, border=False):
+                if not matches:
+                    st.caption("No accounts match your search.")
+                for key, row in matches[:5]:
+                    label = f"**{row['full_name']}**  \n{row['department']}"
+                    if card_button(label, loading="Opening your workspace…", key=f"sign_in_{key}",
+                                   width="stretch", icon=":material/person:"):
+                        st.session_state["demo_employee"] = key
+                        st.rerun()
+                if len(matches) > 5 and query:
+                    st.caption("Narrow your search to see more specific matches.")
 
     choose()
+
+
+@st.fragment
+def _demo_sign_in(employees):
+    if st.button("Continue with SSO", key="demo_sso", icon=":material/login:", type="primary", width="stretch"):
+        _demo_accounts(employees)
 
 
 def _login_screen(employees, sso, denied=False):
@@ -68,10 +76,7 @@ def _login_screen(employees, sso, denied=False):
                     st.button("Continue with company SSO", icon=":material/lock:", type="primary",
                               width="stretch", on_click=st.login)
             else:
-                if st.button("Continue with SSO", key="demo_sso", icon=":material/login:",
-                             type="primary", width="stretch"):
-                    _demo_accounts(employees)
-                # st.caption("Assignment demo · Choose a fictional account on the next screen.")
+                _demo_sign_in(employees)
 
 
 def require_employee(employees):

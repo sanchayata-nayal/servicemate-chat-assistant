@@ -45,8 +45,11 @@ def _step_field(step, fields, today, equipment_choices, key):
                           default=fields.get("equipment", []), placeholder="Optional")
 
 
+@st.fragment
 def show_booking_wizard(now, session_date, equipment_choices, submit):
-    state = st.session_state["booking_wizard"]
+    state = st.session_state.get("booking_wizard")
+    if state is None:
+        st.rerun()
     step, fields = state["step"], dict(state["fields"])
     last = step == STEP_COUNT - 1
     today = max(now.date(), session_date)
@@ -83,7 +86,7 @@ def show_booking_wizard(now, session_date, equipment_choices, submit):
         )
         if fields["equipment"]:
             summary += f" I need {', '.join(fields['equipment'])}."
-        submit(summary, action={"kind": "find_rooms", "slot": fields}, rerun=False)
+        submit(summary, action={"kind": "find_rooms", "slot": fields}, source="find_rooms", rerun=False)
 
     with st.container(key="booking_wizard_panel", gap="xsmall"):
         with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", gap="xsmall"):
@@ -118,7 +121,8 @@ def show_room_choices(search, submit):
                         st.badge(f"Seats {room['capacity']}", icon=":material/group:", color="primary")
                     st.caption(f"Floor {room['floor']}")
                     st.caption(room["equipment"].replace(",", " · ") or "No equipment listed")
-                    if card_button(f"Choose {name}", loading="Checking room…", key=f"choose_room_{room['room_id']}",
+                    key = f"choose_room_{room['room_id']}"
+                    if card_button(f"Choose {name}", loading=f"Checking {name}…", key=key,
                                    type="tertiary", icon=":material/arrow_forward:", width="stretch"):
                         submit(f"I’d like {name}.", action={"kind": "select_room", "room_name": name,
-                                                           "search_id": search["id"]})
+                                                           "search_id": search["id"]}, source=key)
