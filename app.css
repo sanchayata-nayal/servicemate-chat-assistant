@@ -66,6 +66,51 @@
     white-space: nowrap;
 }
 
+.st-key-desk_controls {
+    flex-wrap: nowrap;
+}
+
+.st-key-account_menu_open {
+    flex: 0 0 auto;
+    width: max-content;
+}
+
+.st-key-account_menu_open details {
+    position: relative;
+    height: auto !important;
+    overflow: visible !important;
+    border: 0;
+    background: transparent;
+}
+
+.st-key-account_menu_open summary {
+    border-radius: .65rem;
+    white-space: nowrap;
+    padding: .5rem .6rem;
+}
+
+.st-key-account_menu_open details[open] > summary,
+.st-key-account_menu_open summary:hover {
+    background: #eae6fb;
+    color: #453580;
+}
+
+.st-key-account_menu_open [data-testid="stExpanderDetails"] {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + .45rem);
+    right: 0;
+    width: min(19rem, calc(100vw - 2rem));
+    max-height: min(31rem, calc(100dvh - 6rem));
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid #ded9ec;
+    border-radius: .9rem;
+    background: #faf8ff;
+    box-shadow: 0 .75rem 2rem rgba(40, 37, 79, .15);
+    animation: desk-enter .18s ease-out;
+}
+
 .st-key-desk_tabs [role="tablist"] {
     gap: 0.25rem;
     margin-bottom: 0.7rem;
@@ -201,15 +246,55 @@
 }
 
 .st-key-history_panel {
+    --history-surface: #f3f0fb;
+    --history-hover: #eae3f8;
+    --history-line: #dcd5eb;
     padding: .95rem;
     border-radius: .95rem;
     border: 1px solid #e0ddec;
-    background: #f3f0fb;
+    background: var(--history-surface);
 }
 
 .st-key-history_panel h3 {
     font-size: 1.1rem;
     padding: 0;
+}
+
+.st-key-history_panel [data-testid="stTextInputRootElement"] {
+    background: transparent;
+    border-color: var(--history-line);
+}
+
+.st-key-history_panel [data-testid="stTextInputRootElement"]:focus-within {
+    border-color: #735db0;
+}
+
+.st-key-history_panel [class*="st-key-history_entry_"] {
+    gap: .1rem;
+    padding: .25rem .45rem .4rem;
+    background: transparent;
+    border-color: transparent;
+}
+
+.st-key-history_panel [class*="st-key-history_entry_"]:is(:hover, :focus-within, :has(button[kind="secondary"])) {
+    background: var(--history-hover);
+    border-color: var(--history-line);
+}
+
+.st-key-history_panel [class*="st-key-history_entry_"] button {
+    justify-content: flex-start;
+    text-align: left;
+    background: transparent;
+    border-color: transparent;
+    padding: .15rem .25rem;
+}
+
+.st-key-history_panel [class*="st-key-history_entry_"] button > div {
+    text-align: left;
+}
+
+.st-key-history_panel [class*="st-key-history_entry_"] [data-testid="stCaptionContainer"] {
+    padding-inline: .25rem;
 }
 
 .st-key-booking_wizard_panel {
@@ -218,7 +303,29 @@
 }
 
 .st-key-records_panel [class*="st-key-booking_card_"],
-.st-key-records_panel [class*="st-key-ticket_card_"],
+.st-key-records_panel [class*="st-key-ticket_card_"] {
+    gap: .48rem;
+    padding: .9rem 1rem;
+    border-color: #e2ddeb;
+    border-left: 3px solid #baade4;
+    background: linear-gradient(125deg, #faf7ff, #fff 48%);
+}
+
+.st-key-records_panel [class*="st-key-booking_card_cancelled_"] {
+    border-left-color: #c29c7c;
+    background: linear-gradient(125deg, #fff8ef, #fff 48%);
+}
+
+.st-key-records_panel [class*="st-key-booking_card_past_"] {
+    border-left-color: #b6b6c9;
+    background: linear-gradient(125deg, #f8f8fc, #fff 48%);
+}
+
+.st-key-records_panel :is([class*="st-key-booking_card_"], [class*="st-key-ticket_card_"]) h4 {
+    padding: 0;
+    font-size: 1.05rem;
+}
+
 .st-key-assistant_panel [class*="st-key-room_option_"] {
     background: #fff;
     border-color: #e2ddeb;
@@ -227,10 +334,6 @@
 .st-key-records_panel,
 .st-key-memory_panel {
     padding: .65rem .15rem 0;
-}
-
-.st-key-history_panel [class*="st-key-history_"] {
-    background: #fff;
 }
 
 .desk-welcome,
@@ -336,6 +439,7 @@
     .desk-welcome,
     .st-key-desk_signin,
     .st-key-booking_wizard_panel,
+    .st-key-account_menu_open [data-testid="stExpanderDetails"],
     .st-key-history_panel,
     .st-key-approval_panel,
     .st-key-records_panel,
@@ -353,8 +457,28 @@
         padding: 0.35rem 0.8rem 2rem;
     }
 
-    .st-key-desk_topbar {
-        padding-right: 1.65rem;
+    .stApp:has(.st-key-desk_topbar) [data-testid="stHeader"] {
+        display: none;
+    }
+
+    .st-key-desk_controls button,
+    .st-key-account_menu_open summary {
+        padding-inline: .32rem;
+        font-size: .82rem;
+    }
+
+    .desk-brand {
+        gap: .4rem;
+    }
+
+    .desk-mark {
+        width: 1.85rem;
+        height: 1.85rem;
+        border-radius: .62rem;
+    }
+
+    .desk-brand div span {
+        display: none;
     }
 
     .st-key-desk_tabs [role="tab"] {

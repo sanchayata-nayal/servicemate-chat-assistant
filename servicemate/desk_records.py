@@ -54,12 +54,13 @@ def _page(rows, key):
 
 
 def _booking_card(item, category, database, employee, pending, cancel):
-    with st.container(border=True, key=f"booking_card_{item['booking_id']}"):
-        st.badge("Confirmed" if category == "Upcoming" else category,
-                 color="primary" if category == "Upcoming" else "gray")
-        st.markdown(f"#### {item['room_name']}")
-        st.write(display_date(item["booking_date"]))
-        st.caption(f"{display_time(item['start_time'])} – {display_time(item['end_time'])} IST")
+    with st.container(border=True, key=f"booking_card_{category.lower()}_{item['booking_id']}"):
+        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", gap="small"):
+            st.markdown(f"#### {item['room_name']}", width="content")
+            st.badge("Confirmed" if category == "Upcoming" else category,
+                     color={"Upcoming": "primary", "Past": "gray", "Cancelled": "orange"}[category])
+        st.write(f"**{display_date(item['booking_date'])}** · "
+                 f"{display_time(item['start_time'])} – {display_time(item['end_time'])} IST")
         people = item["attendees"]
         st.caption(f"Floor {item['floor']} · {people} {'person' if people == 1 else 'people'}")
         if category == "Upcoming":
@@ -75,8 +76,9 @@ def _booking_card(item, category, database, employee, pending, cancel):
 
 def show_records(database, employee, day, clock, pending, cancel):
     st.header("Bookings & tickets")
-    section = st.segmented_control("Records", ["Bookings", "Tickets"], default="Bookings",
-                                   required=True, label_visibility="collapsed", key="record_section")
+    st.session_state.setdefault("record_section", "Bookings")
+    section = st.segmented_control("Records", ["Bookings", "Tickets"], required=True,
+                                   label_visibility="collapsed", key="record_section")
     if section == "Tickets":
         tickets = my_tickets(database, employee)
         if not tickets:
@@ -93,9 +95,11 @@ def show_records(database, employee, day, clock, pending, cancel):
                     st.write(issue_text(ticket["issue"]))
         return
 
-    category = st.segmented_control("Booking status", ["Upcoming", "Past", "Cancelled"], default="Upcoming",
-                                    required=True, key="booking_status")
-    query = st.text_input("Find a booking", placeholder="Search by room", key="booking_query").strip()
+    st.session_state.setdefault("booking_status", "Upcoming")
+    status_filter, room_search = st.columns([1, 1], vertical_alignment="center")
+    category = status_filter.segmented_control("Booking status", ["Upcoming", "Past", "Cancelled"],
+                                              required=True, key="booking_status")
+    query = room_search.text_input("Find a booking", placeholder="Search by room", key="booking_query").strip()
     filter_key = (category, query)
     if st.session_state.get("booking_filter") != filter_key:
         st.session_state["booking_filter"] = filter_key

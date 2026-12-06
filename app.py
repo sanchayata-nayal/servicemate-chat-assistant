@@ -65,6 +65,10 @@ def get_service(memory_path, office_path, sample_mode, agent_mode):
 
 
 def show_topbar(employee, sso, sample_mode):
+    def open_memory():
+        st.session_state["account_menu_open"] = False
+        st.session_state["show_memory"] = True
+
     with st.container(key="desk_topbar", horizontal=True, vertical_alignment="center",
                       horizontal_alignment="distribute", gap="small"):
         st.html(
@@ -81,25 +85,25 @@ def show_topbar(employee, sso, sample_mode):
             if st.button("New chat", key="new_chat", type="tertiary", icon=":material/add:"):
                 for key in ("conversation_id", "queued_turn", "chat_draft", "record_link", "booking_wizard"):
                     st.session_state.pop(key, None)
+                st.session_state["account_menu_open"] = False
                 open_tab(ASSISTANT_TAB)
-            with st.popover("My account", icon=":material/account_circle:", type="tertiary", key="account_popover"):
+            with st.expander("My account", icon=":material/account_circle:", key="account_menu_open",
+                             on_change="rerun"):
                 with st.container(key="account_menu"):
                     profile = EMPLOYEES[employee]
                     st.markdown(f"**{profile['full_name']}**")
                     st.caption(f"{profile['department']} · Floor {profile['floor']}")
-                    if st.button("My memory", icon=":material/memory:", type="tertiary", key="open_memory"):
-                        st.session_state["show_memory"] = True
-                        st.rerun()
+                    st.button("My memory", icon=":material/memory:", type="tertiary", key="open_memory",
+                              on_click=open_memory)
                     st.markdown("**Settings**")
                     animate = st.toggle("Animate replies", value=True, key="animate_replies")
                     session_date = datetime.now(IST).date()
                     mode = "Normal"
                     if not sso:
-                        with st.expander("Demo settings"):
-                            session_date = st.date_input("Session date", value=session_date)
-                            options = [name for name in FAILURE_MODES if not (sample_mode and name.startswith("Random"))]
-                            mode = st.selectbox("Office system", options)
-                            st.caption("Use this to test temporary failures.")
+                        st.caption("Demo controls")
+                        session_date = st.date_input("Session date", value=session_date)
+                        options = [name for name in FAILURE_MODES if not (sample_mode and name.startswith("Random"))]
+                        mode = st.selectbox("Office system", options)
                     st.button("Sign out", icon=":material/logout:", type="tertiary", key="sign_out",
                               on_click=sign_out, args=(sso,))
     return session_date, mode, animate
@@ -243,6 +247,8 @@ def show_assistant(messages, pending, search, employee, session_date, now, submi
             show_room_choices(search, submit)
         elif show_record_link and st.button("View bookings & tickets", icon=":material/arrow_forward:"):
             st.session_state["record_section"], st.session_state["booking_status"] = show_record_link
+            for key in ("booking_query", "booking_page", "tickets_page"):
+                st.session_state.pop(key, None)
             open_tab(RECORDS_TAB)
         if st.session_state.get("booking_wizard") and not pending:
             show_booking_wizard(now, session_date, EQUIPMENT, submit)
@@ -378,7 +384,7 @@ def main():
                     process=process, animate=animate,
                 )
             with history, st.container(key="desk_chat_history"):
-                show_history(service, memory_db, employee, resume, IST)
+                show_history(service, memory_db, employee, resume, IST, conversation)
     if records.open:
         now = datetime.now(IST)
         clock = now.time() if session_date == now.date() else time.min

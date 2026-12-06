@@ -243,7 +243,7 @@ def test_streamlit_history_and_new_chat_are_scoped_to_the_signed_in_profile(tmp_
     ui.button(key="sign_in_EMP102").click().run()
     ui.text_input(key="history_query").set_value("facilities desk").run()
     assert not any(button.key == f"resume_{conversation}" for button in ui.button)
-    assert any("No conversations match" in message.value for message in ui.info)
+    assert any("No conversations match" in message.value for message in ui.caption)
     assert not ui.exception
 
 

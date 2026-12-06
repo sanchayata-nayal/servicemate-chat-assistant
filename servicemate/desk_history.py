@@ -25,7 +25,7 @@ def matching_chats(service, memory_db, employee, query):
     return sorted(matches, reverse=True)
 
 
-def show_history(service, memory_db, employee, resume, timezone):
+def show_history(service, memory_db, employee, resume, timezone, active_conversation):
     with st.container(key="history_panel"):
         st.markdown("### Chat history")
         query = st.text_input("Search conversations", placeholder="Search by topic or phrase",
@@ -35,7 +35,7 @@ def show_history(service, memory_db, employee, resume, timezone):
             st.session_state.pop("history_page", None)
         matches = matching_chats(service, memory_db, employee, query)
         if not matches:
-            st.info("No conversations match your search." if query else "Your conversations will appear here after your first request.")
+            st.caption("No conversations match your search." if query else "Your conversations will appear here after your first request.")
             return
 
         page_count = (len(matches) + PAGE_SIZE - 1) // PAGE_SIZE
@@ -44,10 +44,12 @@ def show_history(service, memory_db, employee, resume, timezone):
         page = st.pagination(page_count, key="history_page") if page_count > 1 else 1
         st.caption(f"{len(matches)} conversation{'s' if len(matches) != 1 else ''}")
         for updated, conversation, title in matches[(page - 1) * PAGE_SIZE:page * PAGE_SIZE]:
-            with st.container(border=True, key=f"history_{conversation}"):
+            active = conversation == active_conversation
+            with st.container(border=True, key=f"history_entry_{conversation}"):
                 label = title[:49] + "…" if len(title) > 49 else title
                 if st.button(label, key=f"resume_{conversation}", icon=":material/chat_bubble_outline:",
-                             type="tertiary", width="stretch", help=f"Resume chat: {title}"):
+                             type="secondary" if active else "tertiary", width="stretch",
+                             help=f"{'Current chat' if active else 'Resume chat'}: {title}"):
                     resume(conversation)
                 if updated:
                     day = datetime.fromisoformat(updated).astimezone(timezone)
