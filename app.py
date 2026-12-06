@@ -59,22 +59,23 @@ EMPLOYEES = load_employees()
 
 
 @st.cache_resource
-def get_service():
+def get_service(memory_path, office_path, sample_mode, agent_mode):
     """Share the conversation service. Keep the standalone sample mode for its demo tests."""
-    if os.getenv("SERVICEMATE_SAMPLE_REPLIES", "").lower() not in {"1", "true", "yes"}:
+    if not sample_mode:
         from servicemate.service import ConversationService
 
         log = EventLogger(Path("logs/local/streamlit.jsonl"))
         log.path = log.path.with_name(f"{log.run_id}-streamlit.jsonl")
         return ConversationService(
-            MEMORY_DB, OFFICE_DB, logger=log, mode=os.getenv("SERVICEMATE_MODE", "fixed"),
+            memory_path, office_path, logger=log, mode=agent_mode,
         ), "ServiceMate agent"
     from servicemate.memory.demo_service import DemoService
 
-    return DemoService(MEMORY_DB, OFFICE_DB), "Sample replies (offline)"
+    return DemoService(memory_path, office_path), "Sample replies (offline)"
 
 
-svc, mode = get_service()
+sample = os.getenv("SERVICEMATE_SAMPLE_REPLIES", "").lower() in {"1", "true", "yes"}
+svc, mode = get_service(MEMORY_DB, OFFICE_DB, sample, os.getenv("SERVICEMATE_MODE", "fixed"))
 office_db = getattr(svc, "office_db", None) or OFFICE_DB or "data/servicemate.db"
 memory = getattr(svc, "memory", None)
 
