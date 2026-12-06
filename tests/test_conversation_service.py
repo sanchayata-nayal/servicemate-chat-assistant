@@ -7,6 +7,7 @@ from evaluation.clock import frozen_clock
 from servicemate.agent.tool_runner import FaultPolicy
 from servicemate.database.connection import connect
 from servicemate.event_log import EventLogger, read_log
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import BookingInput, SessionContext
 from servicemate.service import ConversationService
 from servicemate.tools.booking import book_room
@@ -117,7 +118,8 @@ def test_streamlit_uses_integrated_service_and_cancel_opens_proposal(tmp_path, m
         ui = AppTest.from_file(str(home / "app.py"), default_timeout=30).run()
         assert not ui.exception
         ui.date_input[0].set_value(TODAY)
-        next(item for item in ui.sidebar.button if "New visit" in item.label).click().run()
+        ui.toggle(key="animate_replies").set_value(False)
+        ui.button(key="new_chat").click().run()
         ui.chat_input[0].set_value(BOOKING).run()
         assert not ui.exception
         assert bookings(office) == 200
@@ -128,9 +130,42 @@ def test_streamlit_uses_integrated_service_and_cancel_opens_proposal(tmp_path, m
             booking_id = conn.execute("SELECT booking_id FROM bookings WHERE length(booking_id) > 10").fetchone()[0]
         ui.button(key=f"cancel_{booking_id}").click().run()
         assert not ui.exception
+        assert ui.session_state["desk_tabs"] == "Assistant"
         with connect(office) as conn:
             assert conn.execute("SELECT status FROM bookings WHERE booking_id=?", (booking_id,)).fetchone()[0] == "CONFIRMED"
         next(item for item in ui.button if "Yes" in item.label).click().run()
         assert not ui.exception
         with connect(office) as conn:
             assert conn.execute("SELECT status FROM bookings WHERE booking_id=?", (booking_id,)).fetchone()[0] == "CANCELLED"
+
+
+def test_streamlit_quick_requests_work_from_a_fresh_visit(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    home = Path(__file__).resolve().parents[1]
+    office = tmp_path / "quick-office.db"
+    monkeypatch.setenv("SERVICEMATE_DB", str(office))
+    monkeypatch.setenv("SERVICEMATE_MEMORY_DB", str(tmp_path / "quick-memory.db"))
+    monkeypatch.setenv("SERVICEMATE_PROVIDER", "mock")
+    monkeypatch.setenv("SERVICEMATE_SAMPLE_REPLIES", "false")
+    monkeypatch.chdir(home)
+
+    free_date = next_booking_day(max(date.today(), date(2026, 12, 28)))
+    ui = AppTest.from_file(str(home / "app.py"), default_timeout=30).run()
+    assert not ui.exception
+    assert ui.chat_input and not ui.chat_message
+    ui.toggle(key="animate_replies").set_value(False).run()
+
+    for kind in ("availability", "booking"):
+        ui.button(key=f"quick_{kind}").click().run()
+        next(widget for widget in ui.date_input if widget.label == "Date").set_value(free_date)
+        next(button for button in ui.button if button.label == "Send request").click().run()
+        assert not ui.exception
+        assert bookings(office) == 200
+        if kind == "availability":
+            assert "Available for" in ui.chat_message[-1].markdown[0].value
+
+    assert ui.button(key="confirm_action")
+    ui.button(key="confirm_action").click().run()
+    assert not ui.exception
+    assert bookings(office) == 201

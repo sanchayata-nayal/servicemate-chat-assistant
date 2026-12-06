@@ -14,6 +14,8 @@ $sm = ".\.venv\Scripts\python.exe"
 
 The app starts without API credentials. To call real models, use the names in [.env.example](.env.example) in a local, ignored `.env` and select `--provider gemini` or `--provider cloudflare` in the CLI. The CLI and Streamlit use the same service as the evaluator. An empty office database path is initialized from the supplied CSVs.
 
+In the browser, type in **Assistant** or use **Check availability**, **Book a room**, or **Report a problem**. Review the approval card before making a change. Open **Bookings & tickets** to see the result, download a calendar entry or request cancellation. **History** resumes a saved chat, and **Workspace** contains employee selection, reply animation, and demo settings.
+
 ## Team responsibilities and evidence
 
 - **Sanchayata** — model adapters, prompts, validation, LangGraph, CLI and shared integration.

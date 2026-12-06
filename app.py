@@ -1,277 +1,467 @@
-"""ServiceMate Streamlit demo (A05).
-
-    streamlit run app.py
-
-Uses the shared conversation service. Set SERVICEMATE_SAMPLE_REPLIES=true
-to run the standalone memory demonstration.
-
-Screen layout:
-
-* **Sidebar** - pick the employee and date, start a **New visit** or **Resume chat**,
-  switch the office back-end to "fails once" or "down" (V04 reliability test), and the
-  privacy button **Forget everything about me**.
-* **Chat** tab - the conversation, an approval card for any change that is waiting
-  for "yes" (book, cancel or maintenance ticket), and example requests to click.
-* **Bookings & tickets** tab - upcoming bookings with a calendar (.ics) download and a
-  Cancel button (own bookings only), plus the employee's maintenance tickets.
-* **My memory** tab - saved preferences, each with a Forget button, and past-visit notes.
-"""
+"""Streamlit facilities desk for the shared ServiceMate conversation service."""
 
 from __future__ import annotations
 
 import csv
 import os
-from datetime import date
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from time import monotonic, sleep
+from zoneinfo import ZoneInfo
 
 import streamlit as st
 
+from servicemate.agent.tool_runner import FaultPolicy
+from servicemate.agent.workflows import approval_prompt, proposal_label
+from servicemate.event_log import EventLogger
 from servicemate.memory.checkpoints import list_conversations, thread_id_for
 from servicemate.memory.demo_service import calendar_file, my_tickets, upcoming_bookings
 from servicemate.memory.long_term import PREFERENCE_KEYS
-from servicemate.agent.tool_runner import FaultPolicy
-from servicemate.agent.workflows import proposal_label
-from servicemate.event_log import EventLogger
+from servicemate.office_policy import OFFICE_CLOSE, OFFICE_OPEN, SLOT_MINUTES, next_booking_day, slot_problem
 
-MEMORY_DB = os.getenv("SERVICEMATE_MEMORY_DB", "servicemate_memory.db")
-OFFICE_DB = os.getenv("SERVICEMATE_DB")  # default: data/servicemate.db (seeded fixture)
-EXAMPLES = [
-    "Book a room for 6 people with VC on 2026-12-22 at 10:00 for 1 hour",
-    "My preferred floor is 3",
-    "What do you remember about me?",
-    "The projector in Kaveri is not working",
-    "Cancel my booking",
-    "When does the facilities desk close?",
-]
+ROOT = Path(__file__).resolve().parent
+IST = ZoneInfo("Asia/Kolkata")
+ASSISTANT_TAB = "Assistant"
+RECORDS_TAB = "Bookings & tickets"
+REPLY_PAUSE = 2.35
+
 FAILURE_MODES = {
-    "Normal": "off", "Random V04 (20%)": "random", "Fails once, then recovers": "once", "Down (3 failures)": "down",
+    "Normal": "off",
+    "Random faults (20%)": "random",
+    "Fails once, then recovers": "once",
+    "Down (3 failures)": "down",
+}
+QUICK_REQUESTS = {
+    "availability": ("Check availability", ":material/search:"),
+    "booking": ("Book a room", ":material/event_available:"),
+    "maintenance": ("Report a problem", ":material/build:"),
 }
 
 
-def load_employees(path="data/employees.csv"):
-    """Read all employees from the team's data file."""
-    with open(path, newline="", encoding="utf-8") as f:
-        rows = csv.DictReader(f)
-        return {r["employee_id"]: r for r in rows}
+def load_rows(filename):
+    with (ROOT / "data" / filename).open(newline="", encoding="utf-8") as source:
+        return list(csv.DictReader(source))
 
 
-EMPLOYEES = load_employees()
+EMPLOYEES = {row["employee_id"]: row for row in load_rows("employees.csv")}
+ROOMS = load_rows("rooms.csv")
+ROOM_NAMES = [room["room_name"] for room in ROOMS]
+EQUIPMENT = sorted({item.strip() for room in ROOMS for item in room["equipment"].split(",") if item.strip()})
 
 
 @st.cache_resource
 def get_service(memory_path, office_path, sample_mode, agent_mode):
-    """Share the conversation service. Keep the standalone sample mode for its demo tests."""
-    if not sample_mode:
-        from servicemate.service import ConversationService
+    """Reuse a service across Streamlit reruns."""
+    if sample_mode:
+        from servicemate.memory.demo_service import DemoService
 
-        log = EventLogger(Path("logs/local/streamlit.jsonl"))
-        log.path = log.path.with_name(f"{log.run_id}-streamlit.jsonl")
-        return ConversationService(
-            memory_path, office_path, logger=log, mode=agent_mode,
-        ), "ServiceMate agent"
-    from servicemate.memory.demo_service import DemoService
+        return DemoService(memory_path, office_path)
 
-    return DemoService(memory_path, office_path), "Sample replies (offline)"
+    from servicemate.service import ConversationService
 
-
-sample = os.getenv("SERVICEMATE_SAMPLE_REPLIES", "").lower() in {"1", "true", "yes"}
-svc, mode = get_service(MEMORY_DB, OFFICE_DB, sample, os.getenv("SERVICEMATE_MODE", "fixed"))
-office_db = getattr(svc, "office_db", None) or OFFICE_DB or "data/servicemate.db"
-memory = getattr(svc, "memory", None)
+    log = EventLogger(Path("logs/local/streamlit.jsonl"))
+    log.path = log.path.with_name(f"{log.run_id}-streamlit.jsonl")
+    return ConversationService(memory_path, office_path, logger=log, mode=agent_mode)
 
 
-def send_turn(employee_id, conversation_id, text, today, backend):
-    if mode == "ServiceMate agent":
-        return svc.handle_turn(employee_id, conversation_id, text, today, fault_policy=FaultPolicy(mode=backend))
-    svc.failure_mode = backend
-    return svc.handle_turn(employee_id, conversation_id, text, today)
+def display_date(value):
+    day = date.fromisoformat(value)
+    return f"{day:%a}, {day.day} {day:%b %Y}"
 
 
-def forget_everything(employee_id: str, today: date) -> None:
-    """Remove this employee's preferences, notes and saved chats. Bookings stay."""
-    if memory is not None:
-        memory.forget_everything(employee_id, today, checkpoint_db=MEMORY_DB)
-    saver = getattr(svc, "saver", None)
-    if saver is not None:
-        for conv in list_conversations(MEMORY_DB, employee_id):
-            saver.delete_thread(thread_id_for(employee_id, conv))
+def show_topbar(service, memory_db, sample_mode):
+    with st.container(key="desk_topbar", horizontal=True, vertical_alignment="center",
+                      horizontal_alignment="distribute", gap="small"):
+        st.html(
+            """
+            <div class="desk-brand">
+                <span class="desk-mark" aria-hidden="true">S</span>
+                <div><strong>ServiceMate</strong><span>Tower B Facilities</span></div>
+            </div>
+            """,
+            width="content",
+        )
 
+        with st.container(key="desk_controls", width="content", horizontal=True,
+                          vertical_alignment="center", gap="small"):
+            start = st.button("New chat", key="new_chat", type="tertiary", icon=":material/add:")
+            employee = st.session_state.get("desk_employee", next(iter(EMPLOYEES)))
+            with st.popover("History", icon=":material/history:", type="tertiary"):
+                saved = list_conversations(memory_db, employee)
+                choice = None
+                if saved:
+                    def chat_name(conversation_id):
+                        messages = service.transcript(employee, conversation_id)
+                        first = next((line["content"] for line in messages if line["role"] == "user"), "New chat")
+                        subject = first if len(first) <= 38 else first[:35] + "…"
+                        return f"{subject} · {conversation_id[-6:]}"
 
-st.set_page_config(page_title="ServiceMate", page_icon="🏢", layout="wide")
-st.markdown(
-    """<style>
-    .block-container {padding-top: 2rem; max-width: 1100px;}
-    div[data-testid="stMetricValue"] {font-size: 1.3rem;}
-    </style>""",
-    unsafe_allow_html=True,
-)
-
-# ---------------------------------------------------------------- sidebar
-with st.sidebar:
-    st.markdown("## 🏢 ServiceMate")
-    st.caption("NandiTech Tower B facilities desk")
-    st.badge(mode, icon="🤖" if "agent" in mode else "📴", color="green" if "agent" in mode else "orange")
-
-    employee = st.selectbox(
-        "Employee", list(EMPLOYEES),
-        format_func=lambda e: f"{e} · {EMPLOYEES[e]['full_name']}",
-    )
-    info = EMPLOYEES[employee]
-    with st.container(border=True):
-        st.markdown(f"**{info['full_name']}**  \n{info['department']} · floor {info['floor']}")
-    session_date = st.date_input("Session date", value=date.today())
-
-    if st.button("➕ New visit", use_container_width=True, type="primary"):
-        conv, _greeting = svc.new_visit(employee, session_date)
-        st.session_state.update(employee=employee, conversation_id=conv)
-
-    saved = list_conversations(MEMORY_DB, employee)
-    choice = st.selectbox("Saved conversations", saved[::-1] or ["(none)"], disabled=not saved)
-    if st.button("↩️ Resume chat", use_container_width=True, disabled=not saved):
-        st.session_state.update(employee=employee, conversation_id=choice)
-
-    st.divider()
-    st.markdown("**Office back-end (V04 test)**")
-    choices = list(FAILURE_MODES) if mode == "ServiceMate agent" else [x for x in FAILURE_MODES if "Random" not in x]
-    failure = st.radio("Back-end behaviour", choices, label_visibility="collapsed")
-    backend = FAILURE_MODES[failure]
-    st.caption("Simulates an unreliable office system: retries with back-off, and stops after 3 failures.")
-
-    st.divider()
-    st.markdown("**Privacy**")
-    sure = st.checkbox("I understand this can't be undone", key=f"sure_{employee}")
-    if st.button("🗑️ Forget everything about me", use_container_width=True, disabled=not sure):
-        forget_everything(employee, session_date)
-        st.session_state.pop("conversation_id", None)
-        st.toast("Removed your saved preferences, notes and chats. Bookings are kept.")
-        st.rerun()
-    st.caption("Removes preferences, past-visit notes and saved chats for this employee only. "
-               "Bookings are office records: cancel them in **Bookings & tickets**.")
-
-# Changing employee closes the open chat: one employee never sees another's.
-if st.session_state.get("employee") != employee:
-    st.session_state.pop("conversation_id", None)
-
-conv = st.session_state.get("conversation_id")
-
-st.title(f"Hello, {info['full_name'].split()[0]} 👋")
-tab_chat, tab_bookings, tab_memory = st.tabs(["💬 Chat", "📅 Bookings & tickets", "🧠 My memory"])
-
-# ---------------------------------------------------------------- chat
-with tab_chat:
-    if not conv:
-        st.info("Press **New visit** to start, or **Resume chat** to continue a saved conversation.")
-    else:
-        st.caption(f"Conversation `{conv}`")
-        for msg in svc.transcript(employee, conv):
-            with st.chat_message(msg["role"], avatar="🧑" if msg["role"] == "user" else "🏢"):
-                st.markdown(msg["content"])
-
-        pending = svc.pending_proposal(employee, conv)
-        if pending:
-            kind = pending.get("kind", "booking")
-            with st.container(border=True):
-                if kind == "booking":
-                    st.markdown("#### ⏳ Book this room?")
-                    c = st.columns(4)
-                    c[0].metric("Room", pending["room_name"])
-                    c[1].metric("Date", pending["booking_date"])
-                    c[2].metric("Time", f"{pending['start_time']} · {pending['duration_hours']:g} h")
-                    c[3].metric("People", pending["capacity"])
-                elif kind == "cancel":
-                    st.markdown("#### ⏳ Cancel this booking?")
-                    c = st.columns(3)
-                    c[0].metric("Room", pending["room_name"])
-                    c[1].metric("Date", pending["booking_date"])
-                    c[2].metric("Time", f"{pending['start_time']}–{pending['end_time']}")
-                elif kind == "batch":
-                    st.markdown("#### ⏳ Confirm these actions?")
-                    for item in pending["proposals"]:
-                        st.markdown(f"- {proposal_label(item)}")
+                    selected = st.selectbox("Saved conversations", saved, format_func=chat_name, key=f"saved_{employee}")
+                    if st.button("Resume chat", type="primary"):
+                        choice = selected
                 else:
-                    st.markdown("#### ⏳ Raise this maintenance ticket?")
-                    st.metric("Room", pending["room_name"])
-                    st.write(f"Issue: {pending['issue']}")
-                st.caption(f"Action ID `{pending['action_id'][:8]}` · nothing changes until you say yes")
-                b1, b2 = st.columns(2)
-                if b1.button("✅ Yes", use_container_width=True, type="primary"):
-                    send_turn(employee, conv, "yes", session_date, backend)
-                    st.rerun()
-                if b2.button("✖️ No", use_container_width=True):
-                    send_turn(employee, conv, "no", session_date, backend)
-                    st.rerun()
-        else:
-            st.caption("Try one:")
-            cols = st.columns(3)
-            for i, example in enumerate(EXAMPLES):
-                col = cols[i % 3]
-                if col.button(example, use_container_width=True):
-                    send_turn(employee, conv, example, session_date, backend)
-                    st.rerun()
+                    st.write("Your saved chats will appear here.")
 
-# ---------------------------------------------------------------- bookings
-with tab_bookings:
-    st.markdown("#### Upcoming bookings")
-    rows = upcoming_bookings(office_db, employee, session_date)
-    if not rows:
-        st.info("No upcoming bookings.")
-    for b in rows:
-        with st.container(border=True):
-            left, cal, right = st.columns([4, 1, 1])
-            ics = calendar_file(office_db, employee, b["booking_id"])
-            if ics:
-                cal.download_button("📅 .ics", ics, file_name=f"{b['booking_id']}.ics", mime="text/calendar",
-                                    key=f"ics_{b['booking_id']}", use_container_width=True)
-            left.markdown(
-                f"**{b['room_name']}** (floor {b['floor']}) · {b['booking_date']} · "
-                f"{b['start_time']}–{b['end_time']}  \n"
-                f"<small>`{b['booking_id']}`</small>",
-                unsafe_allow_html=True,
+            with st.popover("Workspace", icon=":material/tune:", type="tertiary"):
+                employee = st.selectbox(
+                    "Employee", list(EMPLOYEES), key="desk_employee",
+                    format_func=lambda key: f"{EMPLOYEES[key]['full_name']} · {key}",
+                )
+                st.caption(EMPLOYEES[employee]["department"])
+                animate = st.toggle("Animate replies", value=True, key="animate_replies")
+                with st.expander("Demo settings"):
+                    session_date = st.date_input("Session date", value=datetime.now(IST).date())
+                    options = [name for name in FAILURE_MODES if not (sample_mode and name.startswith("Random"))]
+                    mode = st.selectbox("Office system", options)
+                    st.caption("Use this control to test temporary office-system failures.")
+
+    if st.session_state.get("employee") != employee:
+        st.session_state["employee"] = employee
+        for key in ("conversation_id", "quick_request", "queued_turn"):
+            st.session_state.pop(key, None)
+        choice = None
+
+    return employee, session_date, mode, animate, start, choice
+
+
+def show_welcome():
+    st.html(
+        f"""
+        <section class="desk-welcome" aria-label="Facilities assistant">
+            <p class="desk-kicker">NandiTech Tower B</p>
+            <h1>How can we help?</h1>
+            <p>Find a meeting room, manage a booking or report an issue.</p>
+            <span class="desk-hours">Weekdays · {OFFICE_OPEN}–{OFFICE_CLOSE} IST · {SLOT_MINUTES}-minute slots</span>
+        </section>
+        """
+    )
+
+
+def show_approval(pending, submit):
+    with st.container(border=True, key="approval_panel"):
+        st.badge("Approval required", icon=":material/pending_actions:", color="primary")
+        kind = pending["kind"]
+        if kind == "booking":
+            st.markdown(f"#### Book {pending['room_name']}?")
+            st.write(
+                f"{display_date(pending['booking_date'])} · {pending['start_time']} IST · "
+                f"{pending['duration_hours']:g} h · {pending['capacity']} people"
             )
-            if right.button("Cancel", key=f"cancel_{b['booking_id']}", use_container_width=True):
-                current = conv
-                if current is None:
-                    current, _ = svc.new_visit(employee, session_date)
-                    st.session_state.update(employee=employee, conversation_id=current)
-                send_turn(employee, current, f"Cancel {b['booking_id']}.", session_date, backend)
-                st.toast("Open Chat to review the cancellation proposal.")
-                st.rerun()
+            if pending.get("equipment"):
+                st.caption("Equipment requested: " + ", ".join(pending["equipment"]))
+        elif kind == "cancel":
+            st.markdown(f"#### Cancel your {pending['room_name']} booking?")
+            st.write(f"{display_date(pending['booking_date'])} · {pending['start_time']}–{pending['end_time']} IST")
+            st.caption(f"Booking {pending['booking_id']}")
+        elif kind == "batch":
+            st.markdown("#### Review these changes")
+            for item in pending["proposals"]:
+                st.write(proposal_label(item))
+        else:
+            st.markdown(f"#### Report a problem in {pending['room_name']}?")
+            st.write(pending["issue"])
 
-    st.markdown("#### My maintenance tickets")
-    tickets = my_tickets(office_db, employee)
-    if not tickets:
-        st.info("No tickets. Try: “The projector in Kaveri is not working”.")
-    for t in tickets:
-        icon = {"OPEN": "🟠", "IN_PROGRESS": "🔵", "RESOLVED": "🟢"}.get(t["status"], "⚪")
-        st.markdown(f"{icon} **{t['room_name']}** · {t['status']}  \n"
-                    f"{t['ticket_id']} · {t['created_at'][:16].replace('T', ' ')} UTC")
-        st.text(t["issue"])
+        st.caption(f"Changes are applied after approval. Action ID `{pending['action_id'][:8]}`.")
+        approve, decline = st.columns(2)
+        if approve.button("Yes, confirm", key="confirm_action", type="primary", icon=":material/check:", width="stretch"):
+            submit("yes")
+        if decline.button("No, decline", key="decline_action", width="stretch"):
+            submit("no")
 
-# ---------------------------------------------------------------- memory
-with tab_memory:
-    if memory is None:
-        st.info("Memory view is available in sample-reply mode.")
-    else:
-        prefs = memory.get_preferences(employee)
-        st.markdown("#### Saved preferences")
-        st.caption("Saved only after you said yes. Only you can see them.")
-        if not prefs:
-            st.write("Nothing saved.")
-        for key, value in prefs.items():
-            left, right = st.columns([5, 1])
-            left.markdown(f"**{PREFERENCE_KEYS[key]}:** {value}")
-            if right.button("Forget", key=f"forget_{key}", use_container_width=True):
-                memory.forget_preference(employee, key, session_date, checkpoint_db=MEMORY_DB)
-                st.toast(f"Forgot your {PREFERENCE_KEYS[key].lower()}.")
-                st.rerun()
-        st.markdown("#### Notes from past visits")
+
+def request_form(guide, session_date, now):
+    label, icon = QUICK_REQUESTS[guide]
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        st.markdown(f"#### {label}")
+        if st.button("Close form", icon=":material/close:", type="tertiary"):
+            st.session_state.pop("quick_request", None)
+            st.rerun()
+
+    with st.form(f"guide_{guide}"):
+        if guide == "maintenance":
+            room = st.selectbox("Room", ROOM_NAMES)
+            issue = st.text_area("What needs fixing?", placeholder="e.g. The projector does not turn on.", max_chars=440)
+        else:
+            room = st.selectbox("Room", ["Any suitable room", *ROOM_NAMES])
+            date_field, time_field = st.columns(2)
+            booked_date = date_field.date_input("Date", value=next_booking_day(max(session_date, now.date())),
+                                                min_value=now.date(), format="DD/MM/YYYY", required=True)
+            start = time_field.time_input(
+                "Start time (IST)", value=time(10, 0), step=timedelta(minutes=SLOT_MINUTES), required=True,
+            )
+            duration_field, people_field = st.columns(2)
+            length = duration_field.selectbox("Duration", range(SLOT_MINUTES, 4 * 60 + 1, SLOT_MINUTES),
+                                               index=1, format_func=lambda minutes: f"{minutes} min")
+            people = people_field.number_input("People", min_value=1, max_value=50, value=4)
+            equipment = st.multiselect("Equipment", EQUIPMENT, placeholder="Any equipment")
+        sent = st.form_submit_button("Send request", type="primary", icon=icon, width="stretch")
+
+    if not sent:
+        return None
+    if guide == "maintenance":
+        if len(issue.strip()) < 5:
+            st.error("Add a short description of the issue before sending.")
+            return None
+        return f"Raise a maintenance ticket for {room}: {issue.strip()}"
+
+    start_at = datetime.combine(booked_date, start)
+    end_at = start_at + timedelta(minutes=length)
+    problem = (
+        "The meeting must end on its booking date."
+        if end_at.date() != booked_date else slot_problem(booked_date, start, end_at.time())
+    )
+    if problem or start_at < now.replace(tzinfo=None):
+        st.error(problem or "Choose a start time in the future.")
+        return None
+
+    target = "a meeting room" if room == "Any suitable room" else room
+    verb = "Book" if guide == "booking" else "Check availability for"
+    request = f"{verb} {target} on {booked_date} at {start:%H:%M} for {length} minutes for {people} people"
+    return f"{request} with {', '.join(equipment)}." if equipment else f"{request}."
+
+
+def open_tab(tab):
+    st.session_state["next_tab"] = tab
+    st.rerun()
+
+
+def reply_text(text, pending):
+    """Use the card for details already shown in an approval prompt."""
+    if not pending:
+        return text
+    items = pending["proposals"] if pending["kind"] == "batch" else [pending]
+    prompt = approval_prompt(items)
+    if not text.endswith(prompt):
+        return text
+    return text.removesuffix(prompt).rstrip() or {
+        "booking": "I found a room that fits. Review the booking below.",
+        "cancel": "I found the booking. Review the cancellation below.",
+        "maintenance": "Your maintenance report is ready to review.",
+        "batch": "Your requests are ready to review.",
+    }[pending["kind"]]
+
+
+def type_reply(target, text):
+    chunk_size = max(2, (len(text) + 79) // 80)
+    for length in range(chunk_size, len(text), chunk_size):
+        target.markdown(text[:length] + "▍")
+        sleep(0.019)
+    target.markdown(text)
+
+
+def show_message(role, text, index):
+    avatar = ":material/apartment:" if role == "assistant" else ":material/person:"
+    with st.container(key=f"chat_{role}_{index}"), st.chat_message(role, avatar=avatar):
+        st.markdown(text)
+
+
+def show_turn(queued, process, animate):
+    show_message("user", queued["message"], "queued")
+    with st.chat_message("assistant", avatar=":material/apartment:"):
+        indicator = st.empty()
+        indicator.html(
+            '<div class="desk-typing" role="status"><span></span><span></span><span></span>'
+            '<span class="desk-typing-label">ServiceMate is working on your request</span></div>'
+        )
+        started = monotonic()
+        response = process(queued["conversation"], queued["message"])
+        if animate:
+            sleep(max(0.0, REPLY_PAUSE - (monotonic() - started)))
+        text = reply_text(response.reply, response.pending_proposal)
+        if animate:
+            type_reply(indicator, text)
+        else:
+            indicator.markdown(text)
+    st.rerun()
+
+
+def show_assistant(messages, pending, session_date, now, submit, show_record_link, process, animate):
+    guide = st.session_state.get("quick_request") if not pending else None
+    queued = st.session_state.pop("queued_turn", None)
+    with st.container(key="assistant_panel"):
+        if messages or queued:
+            scroll = len(messages) > 6
+            with st.container(height=400 if scroll else "content", border=False,
+                              autoscroll=True if scroll else None, key="desk_transcript"):
+                for index, message in enumerate(messages):
+                    role = message["role"]
+                    text = message["content"]
+                    if index == len(messages) - 1 and role == "assistant":
+                        text = reply_text(text, pending)
+                    show_message(role, text, index)
+                if queued:
+                    show_turn(queued, process, animate)
+        elif not guide:
+            show_welcome()
+
+        if pending:
+            show_approval(pending, submit)
+        elif guide and (request := request_form(guide, session_date, now)):
+            submit(request)
+        elif show_record_link and st.button("View bookings & tickets", icon=":material/arrow_forward:"):
+            open_tab(RECORDS_TAB)
+        placeholder = "Message the facilities desk" if not pending else "Type a correction, or confirm above"
+        if message := st.chat_input(placeholder, key="desk_message"):
+            submit(message)
+
+        if not pending and not guide:
+            with st.container(key="quick_actions", horizontal=True, horizontal_alignment="center", gap="small"):
+                for guide, (label, icon) in QUICK_REQUESTS.items():
+                    if st.button(label, key=f"quick_{guide}", icon=icon):
+                        st.session_state["quick_request"] = guide
+                        st.rerun()
+
+
+def show_records(service, employee, session_date, pending, submit):
+    bookings = upcoming_bookings(service.office_db, employee, session_date)
+    tickets = my_tickets(service.office_db, employee)
+    booking_list, ticket_list = st.columns([1.2, 1], gap="medium")
+
+    with booking_list:
+        st.markdown("### Upcoming bookings")
+        if not bookings:
+            st.info("You have no upcoming bookings. Use the Assistant to find a room.")
+        for item in bookings:
+            booking_id = item["booking_id"]
+            with st.container(border=True):
+                st.markdown(f"#### {item['room_name']}")
+                st.write(
+                    f"{display_date(item['booking_date'])} · {item['start_time']}–{item['end_time']} IST · "
+                    f"{item['attendees']} people"
+                )
+                st.caption(f"Floor {item['floor']} · {booking_id}")
+                actions = st.container(horizontal=True, gap="small")
+                if ics := calendar_file(service.office_db, employee, booking_id):
+                    actions.download_button("Calendar", ics, file_name=f"{booking_id}.ics", mime="text/calendar",
+                                            key=f"ics_{booking_id}", icon=":material/download:", on_click="ignore")
+                if actions.button("Request cancellation", key=f"cancel_{booking_id}", icon=":material/event_busy:",
+                                  disabled=bool(pending), help="Review and confirm the change in the Assistant."):
+                    submit(f"Cancel {booking_id}.")
+
+    with ticket_list:
+        st.markdown("### Maintenance tickets")
+        if not tickets:
+            st.info("You have no maintenance tickets. Use Report a problem in the Assistant to raise one.")
+        for ticket in tickets:
+            status = ticket["status"]
+            with st.container(border=True):
+                st.badge(status.replace("_", " ").title(),
+                         color="primary" if status in {"OPEN", "IN_PROGRESS"} else "gray")
+                st.markdown(f"#### {ticket['room_name']}")
+                st.text(ticket["issue"])
+                st.caption(f"{ticket['ticket_id']} · {ticket['created_at'][:16].replace('T', ' ')} UTC")
+
+
+def show_preferences(service, employee, session_date, memory_db):
+    memory = service.memory
+    saved = memory.get_preferences(employee)
+    prefs, notes = st.columns(2, gap="medium")
+    with prefs:
+        st.markdown("### Saved preferences")
+        st.caption("Preferences are saved with your permission and scoped to this employee.")
+        for key, value in saved.items():
+            with st.container(border=True, horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+                st.write(f"**{PREFERENCE_KEYS[key]}**  \n{value}")
+                if st.button("Forget", key=f"forget_{key}", help=f"Forget {PREFERENCE_KEYS[key].lower()}"):
+                    memory.forget_preference(employee, key, session_date, checkpoint_db=memory_db)
+                    st.toast("Preference removed.")
+                    st.rerun()
+        if not saved:
+            st.info("Nothing saved yet. Try telling the Assistant “My preferred floor is 3.”")
+
+    with notes:
+        st.markdown("### Notes from past visits")
         events = memory.get_events(employee)
         if not events:
-            st.write("No notes yet.")
-        for e in reversed(events[-5:]):
-            st.markdown(f"- {e.render()}")
+            st.info("No past-visit notes yet.")
+        for event in reversed(events[-5:]):
+            with st.container(border=True):
+                st.write(event.render())
 
-if conv:
-    if text := st.chat_input("Ask about rooms, bookings or maintenance"):
-        send_turn(employee, conv, text, session_date, backend)
-        st.rerun()
+    with st.expander("Clear saved memory", icon=":material/delete_outline:"):
+        st.write("This clears preferences, notes and saved chats for this employee. Office records are kept.")
+        sure = st.checkbox("I want to clear this employee’s saved memory", key=f"sure_{employee}")
+        if st.button("Clear saved memory", key="clear_memory", disabled=not sure):
+            conversations = list_conversations(memory_db, employee)
+            memory.forget_everything(employee, session_date, checkpoint_db=memory_db)
+            for conversation_id in conversations:
+                service.saver.delete_thread(thread_id_for(employee, conversation_id))
+            st.session_state.pop("conversation_id", None)
+            st.toast("Saved memory cleared.")
+            st.rerun()
+
+
+def main():
+    st.set_page_config(
+        page_title="ServiceMate | Facilities desk", page_icon=":material/apartment:",
+        layout="wide", initial_sidebar_state="collapsed",
+    )
+    st.html(ROOT / "app.css")
+
+    memory_db = os.getenv("SERVICEMATE_MEMORY_DB", "servicemate_memory.db")
+    office_db = os.getenv("SERVICEMATE_DB")
+    sample_mode = os.getenv("SERVICEMATE_SAMPLE_REPLIES", "").lower() in {"1", "true", "yes"}
+    service = get_service(memory_db, office_db, sample_mode, os.getenv("SERVICEMATE_MODE", "fixed"))
+    employee, session_date, mode, animate, start, choice = show_topbar(service, memory_db, sample_mode)
+
+    if start:
+        choice, _ = service.new_visit(employee, session_date)
+    if choice:
+        st.session_state["conversation_id"] = choice
+        st.session_state.pop("quick_request", None)
+        open_tab(ASSISTANT_TAB)
+
+    def submit(message):
+        conversation = st.session_state.get("conversation_id")
+        if not conversation:
+            conversation, _ = service.new_visit(employee, session_date)
+            st.session_state["conversation_id"] = conversation
+        st.session_state["queued_turn"] = {"conversation": conversation, "message": message}
+        st.session_state.pop("quick_request", None)
+        open_tab(ASSISTANT_TAB)
+
+    def process(conversation, message):
+        backend = FAILURE_MODES[mode]
+        if sample_mode:
+            service.failure_mode = backend
+            result = service.handle_turn(employee, conversation, message, session_date)
+        else:
+            result = service.handle_turn(employee, conversation, message, session_date, fault_policy=FaultPolicy(mode=backend))
+
+        if not service.transcript(employee, conversation):
+            st.session_state.pop("conversation_id", None)
+            st.toast(result.reply)
+        if any(
+            call["name"] in {"book_room", "cancel_booking", "raise_maintenance_ticket"} and call["status"] == "SUCCESS"
+            for call in result.tool_calls
+        ):
+            st.session_state["record_link"] = conversation
+        else:
+            st.session_state.pop("record_link", None)
+        return result
+
+    if mode != "Normal":
+        st.info(f"Demo mode · {mode}", icon=":material/science:")
+    if tab := st.session_state.pop("next_tab", None):
+        st.session_state["desk_tabs"] = tab
+    assistant, records, preferences = st.tabs(
+        [ASSISTANT_TAB, RECORDS_TAB, "My memory"], key="desk_tabs", on_change="rerun",
+    )
+
+    conversation = st.session_state.get("conversation_id")
+    messages = service.transcript(employee, conversation) if conversation else []
+    pending = service.pending_proposal(employee, conversation) if conversation else None
+    with assistant:
+        show_assistant(
+            messages, pending, session_date, datetime.now(IST), submit,
+            show_record_link=bool(conversation and st.session_state.get("record_link") == conversation),
+            process=process, animate=animate,
+        )
+    with records:
+        show_records(service, employee, session_date, pending, submit)
+    with preferences:
+        show_preferences(service, employee, session_date, memory_db)
+
+
+if __name__ == "__main__":
+    main()

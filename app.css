@@ -1,0 +1,237 @@
+[data-testid="stMainBlockContainer"] {
+    max-width: 71rem;
+    padding: 1rem 2rem 3rem;
+}
+
+[data-testid="stHeader"],
+[data-testid="stToolbar"] {
+    background: transparent;
+    pointer-events: none;
+}
+
+[data-testid="stToolbar"] button {
+    pointer-events: auto;
+}
+
+.st-key-desk_topbar {
+    padding: 0.6rem 0 0.95rem;
+    border-bottom: 1px solid #e0e1ee;
+}
+
+.desk-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    white-space: nowrap;
+}
+
+.desk-brand > div {
+    display: grid;
+    line-height: 1.25;
+}
+
+.desk-brand strong {
+    color: #202445;
+    font-size: 1rem;
+    letter-spacing: -0.025em;
+}
+
+.desk-brand div span {
+    color: #605f78;
+    font-size: 0.74rem;
+}
+
+.desk-mark {
+    width: 2.55rem;
+    height: 2.55rem;
+    display: grid;
+    place-items: center;
+    border-radius: 0.8rem;
+    background: linear-gradient(145deg, #333260, #6250b4);
+    box-shadow: 0 0.25rem 0.55rem rgba(56, 48, 104, 0.2);
+    color: #fff;
+    font-size: 1.14rem;
+    font-weight: 750;
+}
+
+.st-key-desk_controls button {
+    white-space: nowrap;
+}
+
+.st-key-desk_tabs [role="tablist"] {
+    gap: 0.25rem;
+    margin-bottom: 0.7rem;
+    padding-top: 0.25rem;
+}
+
+.st-key-desk_tabs [role="tab"] {
+    border-radius: 0.65rem;
+    color: #555770;
+    padding: 0.5rem 0.85rem;
+}
+
+.st-key-desk_tabs [role="tab"][aria-selected="true"] {
+    background: #eae6fb;
+    color: #453580;
+    font-weight: 700;
+}
+
+.st-key-desk_tabs [data-baseweb="tab-highlight"] {
+    display: none;
+}
+
+.st-key-assistant_panel {
+    background: #fff;
+    border: 1px solid #e2e1ed;
+    border-radius: 1.25rem;
+    box-shadow: 0 1rem 2.8rem rgba(40, 37, 79, 0.075);
+    margin: 0 auto;
+    max-width: 55rem;
+    padding: clamp(1.05rem, 3vw, 2rem);
+}
+
+.st-key-assistant_panel:has(.desk-welcome) {
+    background: radial-gradient(ellipse at top, #eeeaff 0%, #faf9ff 52%, #fff 85%);
+}
+
+.desk-welcome {
+    margin: 0 auto;
+    max-width: 41rem;
+    padding: clamp(2.25rem, 7vw, 5rem) 0 clamp(1.6rem, 4vw, 2.5rem);
+    text-align: center;
+}
+
+.desk-welcome .desk-kicker {
+    color: #59449a;
+    font-size: 0.84rem;
+    font-weight: 680;
+    margin: 0;
+}
+
+.desk-welcome h1 {
+    color: #242344;
+    font-size: clamp(2.4rem, 6.8vw, 4.15rem);
+    font-weight: 750;
+    letter-spacing: -0.05em;
+    line-height: 1.04;
+    margin: 0.45rem 0 0.8rem;
+    padding: 0;
+}
+
+.desk-welcome p {
+    color: #54546e;
+    font-size: 1.1rem;
+    margin-bottom: 1.15rem;
+}
+
+.desk-hours {
+    display: inline-block;
+    color: #554585;
+    background: #f1edfd;
+    border: 1px solid #e4dcfc;
+    border-radius: 1rem;
+    padding: 0.38rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 550;
+}
+
+.st-key-desk_transcript [data-testid="stChatMessage"] {
+    background: transparent;
+    padding: 0.48rem;
+}
+
+.st-key-desk_transcript [class*="st-key-chat_user_"] [data-testid="stChatMessage"] {
+    width: fit-content;
+    max-width: 87%;
+    margin-left: auto;
+    background: #eeeafb;
+    border-radius: 1rem 1rem 0.3rem 1rem;
+    flex-direction: row-reverse;
+    padding-inline: 0.7rem;
+}
+
+.st-key-desk_transcript [data-testid="stChatMessageContent"] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.st-key-approval_panel {
+    background: #f7f4ff;
+    border-color: #ded5f8;
+    border-left: 3px solid #7362ba;
+}
+
+.st-key-assistant_panel [data-testid="stChatInput"] {
+    border-radius: 1rem;
+}
+
+.st-key-quick_actions button {
+    border-radius: 2rem;
+    color: #463d69;
+    font-weight: 560;
+}
+
+.desk-typing {
+    display: flex;
+    gap: 0.28rem;
+    align-items: center;
+    min-height: 1.6rem;
+}
+
+.desk-typing > span:not(.desk-typing-label) {
+    height: 0.43rem;
+    width: 0.43rem;
+    border-radius: 50%;
+    background: #6c56a6;
+    animation: desk-typing 1s ease-in-out infinite;
+}
+
+.desk-typing > span:nth-child(2) {
+    animation-delay: 0.15s;
+}
+
+.desk-typing > span:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+.desk-typing-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+}
+
+@keyframes desk-typing {
+    0%, 65%, 100% { opacity: 0.48; transform: translateY(0); }
+    32% { opacity: 1; transform: translateY(-0.22rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .desk-typing > span {
+        animation: none;
+    }
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] {
+        padding: 0.35rem 0.8rem 2rem;
+    }
+
+    .st-key-desk_topbar {
+        padding-right: 1.65rem;
+    }
+
+    .st-key-desk_tabs [role="tab"] {
+        padding-inline: 0.5rem;
+        font-size: 0.86rem;
+    }
+
+    .desk-welcome {
+        padding-top: 2.2rem;
+    }
+
+    .desk-welcome p {
+        font-size: 0.98rem;
+    }
+}
