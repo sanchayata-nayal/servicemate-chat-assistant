@@ -1,11 +1,12 @@
 
 import sqlite3
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import (
     AvailabilityInput,
     ToolResult,
@@ -207,9 +208,9 @@ def check_availability(request, db_path=None):
 
 if __name__ == "__main__":
 
-    tomorrow = datetime.now(
+    tomorrow = next_booking_day(datetime.now(
         ZoneInfo("Asia/Kolkata")
-    ).date() + timedelta(days=1)
+    ).date())
 
     request = {
         "booking_date": tomorrow,

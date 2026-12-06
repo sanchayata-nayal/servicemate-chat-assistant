@@ -5,7 +5,7 @@ Branch `feat/data-evaluation`, reviewer: Vamsi.
 ## 1. Quick start
 
 ```powershell
-python scripts/generate_data.py --check             # data/*.csv, seed 111
+python -m scripts.generate_data --check             # data/*.csv, seed 111
 python -m servicemate.database.loader --reset       # data/servicemate.db
 python -m pytest -q                                 # all tests
 python -m evaluation.run                            # frozen test plan, scripted failures
@@ -24,7 +24,7 @@ Fictional company NandiTech Solutions Pvt. Ltd., Bengaluru campus, Tower B. Ever
 |---|---|---|
 | `data/rooms.csv` | 10 | 6 core rooms identical to `tools/database.py`, plus Kabini, Sharavathi, Krishna, Bhadra |
 | `data/employees.csv` | 50 | `EMP101`-`EMP150`; EMP101-103 are the named core users |
-| `data/bookings.csv` | 200 | 10 working days, 14-28 Dec 2026 (25 Dec skipped), 08:00-20:00 IST, 30-min blocks |
+| `data/bookings.csv` | 200 | 10 working days, 14-28 Dec 2026 (25 Dec skipped), 09:00-18:00 IST, 30-min blocks |
 | `data/maintenance_tickets.csv` | 3 | one per status: OPEN, IN_PROGRESS, RESOLVED |
 
 Seed 111 always produces byte-identical files (`tests/test_generate_data.py` checks that the CSVs in the repo match the generator output).

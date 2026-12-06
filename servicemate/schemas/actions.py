@@ -13,6 +13,7 @@ from pydantic import (
     model_validator
 )
 
+from servicemate.office_policy import slot_problem
 
 # ==========================================
 # STANDARD TOOL RESULT STATUSES
@@ -139,20 +140,10 @@ class AvailabilityInput(StrictInput):
             minutes=round(minutes)
         )
 
-        opening = datetime.combine(
-            self.booking_date,
-            time(8, 0)
-        )
-
-        closing = datetime.combine(
-            self.booking_date,
-            time(20, 0)
-        )
-
-        if start < opening or end > closing:
-            raise ValueError(
-                "Meeting must be within 08:00-20:00."
-            )
+        if end.date() != self.booking_date:
+            raise ValueError("Meeting must end on its booking date.")
+        if problem := slot_problem(self.booking_date, start.time(), end.time()):
+            raise ValueError(problem)
 
         now = datetime.now(
             ZoneInfo("Asia/Kolkata")

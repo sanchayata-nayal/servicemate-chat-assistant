@@ -1,6 +1,6 @@
 # Verification and handoff
 
-The recorded measurements use synthetic data and the frozen plan v1.1. The fixed and ReAct runs use the deterministic offline model. The hosted runs are labelled separately. Use the JSONL links as original evidence and rerun with a new ID. The meeting-hours discrepancy with the later study kit remains an open team decision. The benchmark uses the merged 08:00–20:00 tool contract.
+The recorded measurements use synthetic data and the frozen plan v1.1. The fixed and ReAct runs use the deterministic offline model. The hosted runs are labelled separately. Use the JSONL links as original evidence and rerun with a new ID. These benchmarks used the former 08:00–20:00 policy. The current plan v1.2 uses weekdays from 09:00 to 18:00 IST and needs its own final runs.
 
 ## Integration evidence
 
@@ -67,5 +67,5 @@ These notes document the technical review performed with AI assistance. Mimi sho
 ## Course submission checks
 
 - Run the required confirmation, recovery and memory captures in BITS Prayogshala and retain the real run IDs. The evidence linked here was generated locally.
-- Verify the current LMS deadline, resolve the booking-hours decision, and agree the final submission revision with the team.
+- Verify the current LMS deadline and agree the final submission revision with the team.
 - Add the final scoring sample, report PDF, human reviews, equal video segments and faculty access checks. Tag the approved revision assignment-1 and verify the ZIP before submission.

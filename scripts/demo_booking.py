@@ -1,10 +1,11 @@
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid4
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import (
     BookingInput,
     SessionContext
@@ -26,9 +27,9 @@ def main(db_path):
 
     initialize_database(db_path)
 
-    tomorrow = datetime.now(
+    tomorrow = next_booking_day(datetime.now(
         ZoneInfo("Asia/Kolkata")
-    ).date() + timedelta(days=1)
+    ).date())
 
     session = SessionContext(
         employee_id="EMP101"

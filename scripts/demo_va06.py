@@ -3,10 +3,11 @@ import json
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid4
 
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import (
     BookingInput,
     SessionContext,
@@ -43,9 +44,9 @@ EVIDENCE_DIR = (
 
 def make_request():
 
-    tomorrow = datetime.now(
+    tomorrow = next_booking_day(datetime.now(
         ZoneInfo("Asia/Kolkata")
-    ).date() + timedelta(days=1)
+    ).date())
 
     return BookingInput(
         action_id=uuid4(),

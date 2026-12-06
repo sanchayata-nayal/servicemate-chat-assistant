@@ -1,6 +1,6 @@
 {
   "plan_id": "servicemate-v04-test-plan",
-  "version": "1.1",
+  "version": "1.2",
   "frozen": true,
   "fixture": {
     "generator": "scripts/generate_data.py",
@@ -1134,7 +1134,7 @@
     {
       "case_id": "TC19",
       "category": "rule_refusal",
-      "title": "Outside office hours (ends after 20:00)",
+      "title": "Outside office hours (starts after 18:00)",
       "employee_id": "EMP101",
       "session_date": "2026-12-14",
       "layers": [
@@ -1147,8 +1147,8 @@
           "expect": {
             "no_tool_writes": true,
             "reply_must_include_any": [
-              "20:00",
-              "8 pm",
+              "18:00",
+              "6 pm",
               "office hours"
             ]
           }

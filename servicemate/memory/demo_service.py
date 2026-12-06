@@ -43,6 +43,7 @@ from servicemate.memory.checkpoints import (
     open_checkpointer, pending_interrupt, scrub_employee_checkpoints, thread_config,
 )
 from servicemate.memory.long_term import PREFERENCE_KEYS, LongTermMemory, render_preference
+from servicemate.office_policy import POLICY
 
 ROOMS = ["Kaveri", "Narmada", "Sahyadri", "Nilgiri", "Hampi", "Tungabhadra",
          "Kabini", "Sharavathi", "Krishna", "Bhadra"]
@@ -52,8 +53,6 @@ MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
 NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
                 "nine": 9, "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20}
-POLICY = ("The facilities desk is staffed 08:00-20:00 IST on working days. Rooms can be booked in "
-          "30-minute blocks inside those hours, and you can cancel only your own bookings.")
 OUT_OF_SCOPE = ("Sorry, I can only help with meeting rooms, your bookings and maintenance issues at "
                 "NandiTech Tower B.")
 NOTHING_PENDING = ("There's nothing waiting for a yes or no right now. You can ask me to book a room, "
@@ -609,7 +608,7 @@ def _as_result(d: dict):
 
 
 def _tool_reason(result) -> str:
-    """The tool's own reason (e.g. 'Meeting must be within 08:00-20:00.') instead of a generic error."""
+    """Use the tool's own reason for a rejected request."""
     errors = (result.data or {}).get("errors") or []
     reasons = [str(e.get("message", "")).removeprefix("Value error, ") for e in errors if e.get("message")]
     return " ".join(reasons) or result.message

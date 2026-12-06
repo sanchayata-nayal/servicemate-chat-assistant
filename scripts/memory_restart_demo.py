@@ -18,9 +18,11 @@ import json
 import sqlite3
 import subprocess
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+from servicemate.office_policy import next_booking_day
 
 EMPLOYEE = "EMP101"
 CONVERSATION = "conv-a01-demo"
@@ -56,7 +58,7 @@ def phase(name: str, workdir: Path) -> dict:
 
     if name == "start":
         initialize_database(office_db)
-        tomorrow = (datetime.now(ZoneInfo("Asia/Kolkata")).date() + timedelta(days=1)).isoformat()
+        tomorrow = next_booking_day(datetime.now(ZoneInfo("Asia/Kolkata")).date()).isoformat()
         request = {"room_name": "Kaveri", "booking_date": tomorrow, "start_time": "15:00",
                    "duration_hours": 0.5, "capacity": 6, "equipment": ["VC"]}
         proposal = start_booking(graph, EMPLOYEE, CONVERSATION, request,

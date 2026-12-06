@@ -1,7 +1,7 @@
 """Generate the synthetic ServiceMate dataset (N01 / N03).
 
-    python scripts/generate_data.py                 # writes data/*.csv with seed 111
-    python scripts/generate_data.py --seed 111 --out data --check
+    python -m scripts.generate_data                # writes data/*.csv with seed 111
+    python -m scripts.generate_data --seed 111 --out data --check
 
 Builds exactly 10 rooms, 50 employees and 200 bookings over 10 working days,
 plus a few maintenance tickets. Everything is fictional. The same seed always
@@ -15,12 +15,15 @@ import argparse
 import csv
 import random
 import sys
-from datetime import date, timedelta
+from datetime import date, time
 from pathlib import Path
 
 DEFAULT_SEED = 111
-OFFICE_OPEN = "08:00"
-OFFICE_CLOSE = "20:00"
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from servicemate.office_policy import OFFICE_CLOSE, OFFICE_OPEN, SLOT_MINUTES, slot_problem
+
 TARGET_BOOKINGS = 200
 
 # Working days for the frozen data set (Mon-Fri, 25 Dec skipped as a holiday).
@@ -152,7 +155,7 @@ def build_bookings(rng, employees):
         d = rng.choice(WORKING_DATES)
         duration = rng.choice([30, 60, 60, 90, 120])
         # peak hours 10-17 are picked more often
-        start = rng.choice(range(open_min, close_min - duration + 1, 30))
+        start = rng.choice(range(open_min, close_min - duration + 1, SLOT_MINUTES))
         if not (600 <= start <= 1020) and rng.random() < 0.5:
             continue
         end = start + duration
@@ -210,10 +213,9 @@ def validate(out_dir):
         if room is None or r["employee_id"] not in emps:
             problems.append(f"{r['booking_id']}: unknown room or employee")
             continue
-        if date.fromisoformat(r["booking_date"]).weekday() >= 5:
-            problems.append(f"{r['booking_id']}: weekend date")
-        if not (OFFICE_OPEN <= r["start_time"] < r["end_time"] <= OFFICE_CLOSE):
-            problems.append(f"{r['booking_id']}: outside 08:00-20:00")
+        if problem := slot_problem(date.fromisoformat(r["booking_date"]),
+                                   time.fromisoformat(r["start_time"]), time.fromisoformat(r["end_time"])):
+            problems.append(f"{r['booking_id']}: {problem}")
         if int(r["attendees"]) > int(room["capacity"]):
             problems.append(f"{r['booking_id']}: attendees exceed capacity")
         if room["status"] != "AVAILABLE" and r["status"] == "CONFIRMED":
