@@ -1,0 +1,19 @@
+[client]
+toolbarMode = "viewer"
+
+[server]
+enableStaticServing = true
+
+[theme]
+base = "light"
+primaryColor = "#564296"
+backgroundColor = "#F7F7FC"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#222442"
+borderColor = "#DAD9EA"
+baseRadius = "0.75rem"
+showWidgetBorder = true
+font = "sans serif"
+blueColor = "#604B9C"
+blueBackgroundColor = "#F0EBFC"
+codeBackgroundColor = "#EFEBF8"

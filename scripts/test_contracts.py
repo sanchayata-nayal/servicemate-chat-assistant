@@ -1,9 +1,10 @@
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import (
     AvailabilityInput,
     ToolResult,
@@ -12,9 +13,9 @@ from servicemate.schemas.actions import (
 
 
 # Calculate tomorrow's date automatically
-tomorrow = datetime.now(
+tomorrow = next_booking_day(datetime.now(
     ZoneInfo("Asia/Kolkata")
-).date() + timedelta(days=1)
+).date())
 
 
 # TEST 1: Valid room request

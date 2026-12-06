@@ -1,0 +1,862 @@
+[data-testid="stMainBlockContainer"] {
+    max-width: 71rem;
+    padding: 1rem 2rem 3rem;
+}
+
+[data-testid="stMainBlockContainer"]:has(.st-key-desk_chat_layout) {
+    padding-bottom: .75rem;
+}
+
+@media (min-width: 641px) and (min-height: 620px) {
+    [data-testid="stMain"]:has(.st-key-desk_chat_layout) {
+        overflow: clip;
+    }
+}
+
+.stApp [data-stale="true"] {
+    opacity: 1 !important;
+}
+
+[data-testid="stHeader"],
+[data-testid="stToolbar"] {
+    background: transparent;
+    pointer-events: none;
+}
+
+[data-testid="stToolbar"] button {
+    pointer-events: auto;
+}
+
+[data-testid="stLayoutWrapper"]:has(> .st-key-desk_topbar),
+.st-key-desk_topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f7f7fc;
+}
+
+.st-key-desk_topbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    padding: 0.65rem 0 0.8rem;
+    border-bottom: 1px solid #e0e1ee;
+}
+
+.st-key-desk_topbar > :nth-child(2) {
+    justify-self: center;
+}
+
+.st-key-desk_topbar > :last-child {
+    justify-self: end;
+}
+
+.desk-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    white-space: nowrap;
+}
+
+.desk-brand > div {
+    display: grid;
+    line-height: 1.25;
+}
+
+.desk-brand strong {
+    color: #202445;
+    font-size: 1rem;
+    letter-spacing: -0.025em;
+}
+
+.desk-brand div span {
+    color: #605f78;
+    font-size: 0.74rem;
+}
+
+.desk-mark {
+    width: 2.55rem;
+    height: 2.55rem;
+    display: grid;
+    place-items: center;
+    border-radius: 0.8rem;
+    background: linear-gradient(145deg, #333260, #6250b4);
+    box-shadow: 0 0.25rem 0.55rem rgba(56, 48, 104, 0.2);
+    color: #fff;
+    font-size: 1.14rem;
+    font-weight: 750;
+}
+
+.st-key-desk_controls button {
+    white-space: nowrap;
+}
+
+.st-key-desk_controls {
+    flex-wrap: nowrap;
+}
+
+.st-key-account_menu_open {
+    flex: 0 0 auto;
+    width: max-content;
+}
+
+.st-key-account_menu_open > [data-testid="stExpander"] > details {
+    position: relative;
+    height: auto !important;
+    overflow: visible !important;
+    border: 0;
+    background: transparent;
+}
+
+.st-key-account_menu_open > [data-testid="stExpander"] > details > summary,
+.st-key-account_settings summary {
+    border-radius: .65rem;
+    white-space: nowrap;
+    padding: .5rem .6rem;
+}
+
+.st-key-account_menu_open > [data-testid="stExpander"] > details[open] > summary,
+.st-key-account_menu_open summary:hover {
+    background: #eae6fb;
+    color: #453580;
+}
+
+.st-key-account_menu_open > [data-testid="stExpander"] > details > [data-testid="stExpanderDetails"] {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + .45rem);
+    right: 0;
+    width: min(19rem, calc(100vw - 2rem));
+    max-height: min(31rem, calc(100dvh - 6rem));
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid #ded9ec;
+    border-radius: .9rem;
+    background: #faf8ff;
+    box-shadow: 0 .75rem 2rem rgba(40, 37, 79, .15);
+    animation: desk-enter .18s ease-out;
+}
+
+.st-key-account_settings details {
+    background: transparent;
+    border: 0;
+}
+
+.st-key-desk_tabs [data-testid="stButtonGroup"] {
+    border: 1px solid #e0daeb;
+    border-radius: 999px;
+    background: #ede9f5;
+    padding: .2rem;
+}
+
+.st-key-desk_tabs button {
+    border: 0 !important;
+    border-radius: 999px !important;
+    color: #555770;
+    background: transparent;
+    padding: .45rem .95rem;
+    white-space: nowrap;
+}
+
+.st-key-desk_tabs button[role="radio"][aria-checked="true"] {
+    background: #564296 !important;
+    color: #fff !important;
+    font-weight: 700;
+    box-shadow: 0 .12rem .35rem #56429638;
+}
+
+.st-key-assistant_panel {
+    background: #fff;
+    border: 1px solid #e2e1ed;
+    border-radius: 1.25rem;
+    box-shadow: 0 1rem 2.8rem rgba(40, 37, 79, 0.075);
+    margin: 0 auto;
+    max-width: 55rem;
+    padding: clamp(.75rem, 2vw, 1.3rem);
+}
+
+.st-key-desk_chat_layout {
+    --desk-panel-height: max(15rem, calc(100dvh - 7rem));
+}
+
+.st-key-assistant_panel,
+.st-key-history_panel {
+    flex: none !important;
+    height: var(--desk-panel-height) !important;
+    gap: .65rem;
+}
+
+:is(.st-key-assistant_panel, .st-key-history_panel) > [data-testid="stLayoutWrapper"]:is(
+    .st-key-desk_transcript, .st-key-history_list, :has(> :is(.st-key-desk_transcript, .st-key-history_list))
+) {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
+}
+
+.st-key-desk_transcript,
+.st-key-history_list {
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c8bedf transparent;
+}
+
+.st-key-desk_transcript > [data-testid="stElementContainer"]:has(.desk-welcome) {
+    margin-block: auto;
+}
+
+.desk-welcome {
+    align-items: center;
+    background: linear-gradient(104deg, #252144 5%, rgba(40, 32, 72, .94) 32%, rgba(46, 37, 79, .34)),
+                url("app/static/tower-b-office.jpg") 53% 52% / cover;
+    border-radius: 0.95rem;
+    color: #fff;
+    display: flex;
+    min-height: 17.5rem;
+    padding: clamp(1.4rem, 4vw, 2.8rem);
+}
+
+.desk-welcome > div {
+    max-width: 31rem;
+}
+
+.desk-welcome .desk-kicker {
+    color: #e0d6ff;
+    font-size: 0.83rem;
+    font-weight: 680;
+    margin: 0;
+}
+
+.desk-welcome h1 {
+    color: #fff;
+    font-size: clamp(2.15rem, 5vw, 3.7rem);
+    font-weight: 750;
+    letter-spacing: -0.05em;
+    line-height: 1.04;
+    margin: 0.45rem 0 0.8rem;
+    padding: 0;
+}
+
+.desk-welcome p {
+    color: #f3efff;
+    font-size: 1.1rem;
+    margin-bottom: 1.15rem;
+}
+
+.desk-hours {
+    display: grid;
+    width: fit-content;
+    gap: 0.17rem;
+    color: #252144;
+    background: #f6f2ff;
+    border: 1px solid #e4d6ff;
+    border-radius: .75rem;
+    padding: .55rem .8rem;
+    font-size: .83rem;
+}
+
+.desk-hours strong {
+    font-size: 1.15rem;
+}
+
+.st-key-desk_signin {
+    overflow: hidden;
+    width: 100%;
+    min-height: min(41rem, calc(100vh - 2rem));
+    padding: clamp(1.2rem, 4vw, 3.2rem);
+    border-radius: 1.4rem;
+    box-shadow: 0 1.1rem 2.9rem rgba(34, 29, 72, .19);
+    background: linear-gradient(130deg, rgba(24, 19, 48, .74), rgba(27, 20, 57, .06) 73%),
+                url("app/static/tower-b-office.jpg") 57% center / cover;
+}
+
+.signin-wordmark {
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    font-size: .96rem;
+}
+
+.signin-wordmark span {
+    padding: 0 .2rem;
+    color: #c7b7ff;
+}
+
+.st-key-sign_in_panel {
+    max-width: 23rem;
+    /* margin: clamp(4rem, 13vh, 8.5rem) 0 0 auto; */
+    padding: clamp(1.2rem, 4vw, 2.2rem);
+    border-radius: 1.12rem;
+    border: 1px solid rgba(255, 255, 255, .9);
+    background: rgb(255 255 255 / 63%);
+    box-shadow: 0 1.2rem 2.6rem rgba(19, 13, 39, .3);
+}
+
+.st-key-sign_in_panel h1 {
+    padding: 0;
+    font-size: clamp(2.1rem, 3.6vw, 3rem);
+    letter-spacing: -.055em;
+    line-height: 1.04;
+}
+
+[data-testid="stDialog"] > div:has(> [role="dialog"] .st-key-demo_account_picker) {
+    width: min(24rem, calc(100vw - 1.5rem));
+}
+
+[role="dialog"]:has(.st-key-demo_account_picker) {
+    width: 100%;
+}
+
+.st-key-demo_account_picker {
+    gap: .48rem;
+}
+
+.st-key-demo_account_results .desk-card-loading {
+    min-height: 3.25rem;
+}
+
+.st-key-demo_account_picker button {
+    justify-content: flex-start;
+    gap: .7rem;
+    min-height: 3.2rem;
+    text-align: left;
+    padding: .45rem .68rem;
+    background: #faf8ff;
+    border-color: #e4ddee;
+}
+
+.st-key-demo_account_picker button:is(:hover, :focus-visible) {
+    background: #eee8fa;
+    border-color: #b6a5d7;
+    color: #453580;
+}
+
+.st-key-demo_account_picker button [data-testid="stMarkdownContainer"] {
+    flex: 1;
+    text-align: left;
+    color: #625a77;
+    font-size: .83rem;
+}
+
+.st-key-demo_account_picker button strong {
+    color: #262343;
+    font-size: .94rem;
+}
+
+.st-key-demo_account_picker button > div > span > span:first-child {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: .68rem;
+    background: #eae2f9;
+    color: #564296;
+}
+
+:is(.st-key-demo_account_picker, .st-key-history_list [class*="st-key-resume_"]) button > div,
+:is(.st-key-demo_account_picker, .st-key-history_list [class*="st-key-resume_"]) button > div > span {
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-start;
+}
+
+.st-key-desk_chat_layout [data-testid="stColumn"]:has(.st-key-desk_chat_history) {
+    order: -1;
+}
+
+.st-key-history_panel {
+    --history-surface: #f6f3fb;
+    --history-hover: #eee7f8;
+    --history-line: #ded5eb;
+    padding: .9rem;
+    border-radius: 1rem;
+    border: 1px solid #e4deee;
+    background: var(--history-surface);
+}
+
+.st-key-history_panel h3 {
+    font-size: 1.1rem;
+    padding: 0;
+}
+
+.st-key-history_query {
+    margin-block: .45rem .65rem;
+}
+
+.st-key-history_panel [data-testid="stTextInputRootElement"] {
+    background: #f9f6fd;
+    border-color: var(--history-line);
+}
+
+.st-key-history_panel [data-testid="stTextInputRootElement"]:focus-within {
+    border-color: #735db0;
+}
+
+.st-key-history_list {
+    scrollbar-gutter: stable;
+    padding-right: .18rem;
+}
+
+.st-key-history_list [class*="st-key-history_row_"] {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 2rem;
+    align-items: center;
+    gap: .15rem;
+    padding-right: .25rem;
+    background: #fbf9ff;
+    border: 1px solid var(--history-line);
+    border-radius: .68rem;
+    transition: background-color .14s ease, border-color .14s ease;
+}
+
+.st-key-history_list [class*="st-key-history_row_"]:is(:hover, :focus-within, :has(button[kind="primary"])) {
+    background: var(--history-hover);
+    border-color: #bdabda;
+}
+
+.st-key-history_list [class*="st-key-history_row_"] > :first-child {
+    min-width: 0;
+}
+
+.st-key-history_list [class*="st-key-resume_"] button {
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 3.4rem;
+    background: transparent !important;
+    border-color: transparent !important;
+    padding: .42rem .2rem .42rem .6rem;
+    color: #322846;
+}
+
+.st-key-history_list [class*="st-key-resume_"] button strong {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .875rem;
+    font-weight: 625;
+}
+
+.st-key-history_list [class*="st-key-resume_"] button em {
+    display: block;
+    font-style: normal;
+    font-size: .75rem;
+    color: #645673;
+}
+
+.st-key-history_list [class*="st-key-resume_"] button br {
+    display: none;
+}
+
+.st-key-history_list [class*="st-key-resume_"] button [data-testid="stMarkdownContainer"] {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    text-align: left;
+}
+
+.st-key-history_list [class*="st-key-history_delete_"] button {
+    position: relative;
+    width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    color: #6c5c7a;
+}
+
+.st-key-history_list [class*="st-key-history_delete_"] button:is(:hover, :focus-visible) {
+    color: #96374d;
+    background: #f3e6ee;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .st-key-history_list [class*="st-key-history_delete_"] {
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity .14s ease;
+    }
+
+    .st-key-history_list [class*="st-key-history_row_"]:is(:hover, :focus-within)
+        [class*="st-key-history_delete_"] {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+.st-key-booking_wizard_panel {
+    padding: .45rem .15rem .15rem;
+    border-top: 1px solid #ebe7f2;
+}
+
+.st-key-booking_wizard_panel [data-testid="stForm"] {
+    gap: .5rem;
+}
+
+.st-key-booking_wizard_field {
+    min-height: 4.65rem;
+}
+
+.st-key-booking_wizard_actions > :first-child {
+    order: 1;
+}
+
+.st-key-booking_wizard_loading {
+    min-height: 11.8rem;
+    justify-content: center;
+    border-top: 1px solid #ebe7f2;
+}
+
+.st-key-records_panel [class*="st-key-booking_card_"],
+.st-key-records_panel [class*="st-key-ticket_card_"] {
+    gap: .48rem;
+    padding: .9rem 1rem;
+    border-color: #e2ddeb;
+    border-left: 3px solid #baade4;
+    background: linear-gradient(125deg, #faf7ff, #fff 48%);
+}
+
+.st-key-records_panel [class*="st-key-booking_card_cancelled_"] {
+    border-left-color: #c29c7c;
+    background: linear-gradient(125deg, #fff8ef, #fff 48%);
+}
+
+.st-key-records_panel [class*="st-key-booking_card_past_"] {
+    border-left-color: #b6b6c9;
+    background: linear-gradient(125deg, #f8f8fc, #fff 48%);
+}
+
+.st-key-records_panel :is([class*="st-key-booking_card_"], [class*="st-key-ticket_card_"]) h4 {
+    padding: 0;
+    font-size: 1.05rem;
+}
+
+.st-key-assistant_panel [class*="st-key-room_option_"] {
+    background: linear-gradient(150deg, #f6f1fe, #fff 65%);
+    border-color: #dfd6ef;
+    border-left: 3px solid #a38cda;
+    border-radius: .88rem;
+    padding: .75rem;
+    transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.st-key-assistant_panel [class*="st-key-room_option_"]:is(:hover, :focus-within) {
+    border-color: #ac98d5;
+    box-shadow: 0 .3rem .85rem rgba(56, 38, 90, .12);
+}
+
+.st-key-assistant_panel [class*="st-key-room_option_"] button {
+    justify-content: flex-start;
+    color: #564296;
+    background: #f2ecfb;
+}
+
+.st-key-room_results h4 {
+    padding: 0;
+}
+
+.st-key-records_panel,
+.st-key-memory_panel {
+    padding: .65rem .15rem 0;
+}
+
+.st-key-toggle_booking_search button {
+    position: relative;
+    width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+    color: #564296;
+    background: #f5effb;
+    border-color: #e1d8ef;
+}
+
+:is(.st-key-toggle_booking_search, .st-key-history_list [class*="st-key-history_delete_"])
+    button [data-testid="stMarkdownContainer"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.desk-card-loading {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.5rem;
+    padding: 0 .6rem;
+    border-radius: .65rem;
+    font-size: .83rem;
+    color: #55436e;
+    background: #f3edf9;
+    transition: opacity .16s ease-out;
+}
+
+.st-key-approval_panel_busy {
+    opacity: .72;
+    pointer-events: none;
+}
+
+@starting-style {
+    .desk-card-loading {
+        opacity: .55;
+    }
+}
+
+[data-test-script-state="running"] :is(
+    .st-key-quick_actions, .st-key-room_results, .st-key-approval_panel,
+    .st-key-records_panel, .st-key-booking_wizard_actions, .st-key-demo_account_results
+) button {
+    pointer-events: none;
+}
+
+[data-test-script-state="running"] :is(
+    .st-key-quick_booking, .st-key-booking_wizard_actions
+) button:focus {
+    opacity: .62;
+}
+
+.st-key-history_list .desk-card-loading {
+    min-height: 3.4rem;
+}
+
+.desk-card-loading::before {
+    content: "";
+    width: .9rem;
+    height: .9rem;
+    border: 2px solid #d8c9eb;
+    border-top-color: #675098;
+    border-radius: 50%;
+    animation: desk-card-spin .72s linear infinite;
+}
+
+@keyframes desk-card-spin {
+    to { transform: rotate(1turn); }
+}
+
+.st-key-approval_panel,
+.st-key-memory_panel {
+    animation: desk-enter .24s ease-out both;
+}
+
+.st-key-desk_tabs button,
+.st-key-desk_controls button,
+.st-key-quick_actions button,
+.st-key-desk_signin button,
+.st-key-history_panel button,
+[role="dialog"] button {
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease;
+}
+
+@keyframes desk-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.st-key-desk_chat_layout,
+.st-key-records_panel,
+[role="dialog"] {
+    transition: opacity .16s ease-out;
+}
+
+@starting-style {
+    .st-key-desk_chat_layout,
+    .st-key-records_panel,
+    [role="dialog"] {
+        opacity: .88;
+    }
+}
+
+.st-key-desk_transcript [data-testid="stChatMessage"] {
+    background: transparent;
+    padding: 0.48rem;
+}
+
+.st-key-desk_transcript [class*="st-key-chat_user_"] [data-testid="stChatMessage"] {
+    width: fit-content;
+    max-width: 87%;
+    margin-left: auto;
+    background: #eeeafb;
+    border-radius: 1rem 1rem 0.3rem 1rem;
+    flex-direction: row-reverse;
+    padding-inline: 0.7rem;
+}
+
+.st-key-desk_transcript [data-testid="stChatMessageContent"] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.st-key-approval_panel {
+    background: #f7f4ff;
+    border-color: #ded5f8;
+    border-left: 3px solid #7362ba;
+}
+
+.st-key-assistant_panel [data-testid="stChatInput"] {
+    border-radius: 1rem;
+}
+
+.st-key-desk_transcript [class*="st-key-tool_activity_"] details {
+    border: 1px solid #e4daef;
+    border-radius: .8rem;
+    background: #faf7ff;
+}
+
+.st-key-desk_transcript [class*="st-key-tool_activity_"] [data-testid="stExpanderDetails"] {
+    color: #473c5c;
+    font-size: .9rem;
+}
+
+.st-key-desk_transcript:has(.st-key-room_results)
+    > :is([class*="st-key-tool_activity_"], :has(> [class*="st-key-turn_activity_"])):not(
+        :has(~ :is([class*="st-key-tool_activity_"], :has(> [class*="st-key-turn_activity_"])))
+    ) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fff;
+}
+
+.st-key-quick_actions button {
+    border-radius: 2rem;
+    color: #463d69;
+    font-weight: 560;
+}
+
+.desk-typing {
+    display: flex;
+    gap: 0.28rem;
+    align-items: center;
+    min-height: 1.6rem;
+}
+
+.desk-reply-status {
+    display: flex;
+    align-items: center;
+    gap: .62rem;
+    min-height: 1.6rem;
+    color: #655579;
+    font-size: .875rem;
+}
+
+.desk-typing > span {
+    height: 0.43rem;
+    width: 0.43rem;
+    border-radius: 50%;
+    background: #6c56a6;
+    animation: desk-typing 1s ease-in-out infinite;
+}
+
+.desk-typing > span:nth-child(2) {
+    animation-delay: 0.15s;
+}
+
+.desk-typing > span:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+@keyframes desk-typing {
+    0%, 65%, 100% { opacity: 0.48; transform: translateY(0); }
+    32% { opacity: 1; transform: translateY(-0.22rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .st-key-desk_chat_layout,
+    .st-key-desk_signin,
+    .st-key-account_menu_open [data-testid="stExpanderDetails"],
+    .st-key-approval_panel,
+    .st-key-records_panel,
+    .st-key-memory_panel,
+    [role="dialog"],
+    .desk-typing > span,
+    .desk-card-loading::before {
+        animation-duration: 0s;
+    }
+
+    .st-key-desk_chat_layout,
+    .st-key-records_panel,
+    [role="dialog"],
+    .desk-card-loading,
+    .st-key-history_list [class*="st-key-history_delete_"] {
+        transition-duration: 0s;
+    }
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"] {
+        padding: 0.35rem 0.8rem 2rem;
+    }
+
+    .stApp:has(.st-key-desk_topbar) [data-testid="stHeader"] {
+        display: none;
+    }
+
+    .st-key-desk_controls button,
+    .st-key-account_menu_open summary {
+        padding-inline: .32rem;
+        font-size: .82rem;
+    }
+
+    .st-key-desk_topbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .st-key-desk_topbar > :nth-child(2) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .st-key-desk_topbar > :last-child {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .desk-brand {
+        gap: .4rem;
+    }
+
+    .desk-mark {
+        width: 1.85rem;
+        height: 1.85rem;
+        border-radius: .62rem;
+    }
+
+    .desk-brand div span {
+        display: none;
+    }
+
+    .st-key-desk_tabs button {
+        padding-inline: .75rem;
+        font-size: 0.86rem;
+    }
+
+    .desk-welcome {
+        min-height: 13.5rem;
+        background-position: 65% center;
+    }
+
+    .st-key-desk_signin {
+        min-height: 34rem;
+        background-position: 63% center;
+    }
+
+    .st-key-sign_in_panel {
+        margin: 6.5rem auto 0;
+    }
+
+    .st-key-desk_chat_layout [data-testid="stColumn"]:has(.st-key-desk_chat_history) {
+        order: 0;
+    }
+
+    .st-key-desk_chat_layout {
+        --desk-panel-height: max(14rem, calc(100dvh - 22.7rem));
+    }
+
+    .st-key-history_panel {
+        --desk-panel-height: 10.6rem;
+    }
+
+    .desk-welcome p {
+        font-size: 0.98rem;
+    }
+}

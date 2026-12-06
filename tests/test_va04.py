@@ -1,5 +1,5 @@
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
@@ -7,6 +7,7 @@ from threading import Barrier
 
 import pytest
 
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import (
     BookingInput,
     CancellationInput,
@@ -74,9 +75,9 @@ def other_employee():
 @pytest.fixture
 def tomorrow():
 
-    return datetime.now(
+    return next_booking_day(datetime.now(
         ZoneInfo("Asia/Kolkata")
-    ).date() + timedelta(days=1)
+    ).date())
 
 
 @pytest.fixture

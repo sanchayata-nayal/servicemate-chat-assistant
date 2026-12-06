@@ -13,18 +13,27 @@ import json
 import sys
 from pathlib import Path
 
-from evaluation.report import summarize
 from servicemate.event_log import read_log
 
 HERE = Path(__file__).resolve().parent
 
 
 def per_session_tokens(log_path, model):
-    s = summarize(read_log(log_path))
-    m = s["models"].get(model)
-    if not m or not m["sessions"]:
+    events = list(read_log(log_path))
+    calls = [event for event in events if event["event"] == "llm_call"
+             and event.get("name") == model and event.get("session_id")]
+    sessions = {event["session_id"] for event in events if event.get("session_id")
+                and event["event"] in {"turn_result", "case_result"}}
+    sessions.update(event["session_id"] for event in calls)
+    direct_only = any(event["event"] == "run_start" and event.get("settings", {}).get("model") == model
+                      and event["settings"].get("direct_policy") is True for event in events)
+    if not sessions or not calls and not direct_only:
         raise SystemExit(f"No llm_call events with session_id for model '{model}' in {log_path}")
-    return m["tokens_per_session_in"], m["tokens_per_session_out"], m["sessions"], m["input_tokens"], m["output_tokens"]
+    if any(call.get("input_tokens") is None or call.get("output_tokens") is None for call in calls):
+        raise SystemExit(f"Some measured calls have unknown usage in {log_path}. A complete cost cannot be inferred.")
+    tin = sum(call["input_tokens"] for call in calls)
+    tout = sum(call["output_tokens"] for call in calls)
+    return tin / len(sessions), tout / len(sessions), len(sessions), tin, tout
 
 
 def monthly_cost(tok_in, tok_out, rate_in, rate_out, workload):
@@ -53,7 +62,7 @@ def main(argv=None):
     print(f"Model: {args.model}  rates: in ${rate['input_per_million_usd']}/1M, out ${rate['output_per_million_usd']}/1M "
           f"(source {rate.get('source_url') or 'n/a'}, checked {rate.get('checked_on') or 'n/a'})")
     print(f"Workload: {workload['conversations_per_day']} conversations/day x {workload['working_days_per_month']} days\n")
-    print("| Run | Sessions measured | In tokens/conv | Out tokens/conv | $/conv | Conversations/month | $/month | Demo spend in this run ($) |")
+    print("| Run | Sessions measured | In tokens/conv | Out tokens/conv | $/conv | Conversations/month | $/month | Paid-equivalent sample cost ($) |")
     print("|---|---|---|---|---|---|---|---|")
     results = {}
     for label, path in rows:
@@ -68,7 +77,7 @@ def main(argv=None):
     if pricing.get("usd_to_inr"):
         print(f"INR at {pricing['usd_to_inr']} ({pricing.get('usd_to_inr_source')}): "
               + ", ".join(f"{k} Rs {round(v * pricing['usd_to_inr'], 2)}" for k, v in results.items()))
-    print("\nNote: demo runs on a free tier cost nothing in practice; the $ column is what the same tokens would cost on the paid tier.")
+    print("\nThe last column prices this sample at the published paid rates. Actual billed spend depends on the account and its quota.")
     return 0
 
 

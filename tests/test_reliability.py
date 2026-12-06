@@ -1,10 +1,11 @@
 
-from datetime import datetime, timedelta
+from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid4
 
 import pytest
 
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import (
     BookingInput,
     SessionContext,
@@ -83,9 +84,9 @@ def db_path(tmp_path):
 @pytest.fixture
 def confirmed_booking(db_path):
 
-    tomorrow = datetime.now(
+    tomorrow = next_booking_day(datetime.now(
         ZoneInfo("Asia/Kolkata")
-    ).date() + timedelta(days=1)
+    ).date())
 
     session = SessionContext(
         employee_id="EMP101"

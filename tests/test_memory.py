@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from servicemate.office_policy import HOURS, next_booking_day
 from servicemate.memory.checkpoints import (
     checkpoint_text_dump, list_conversations, open_checkpointer, pending_interrupt, thread_id_for,
 )
@@ -247,7 +248,7 @@ def test_a05_demo_service_resume_after_restart_books_once(tmp_path):
     today = date.today()
     svc = _svc(tmp_path)
     conv, _ = svc.new_visit("EMP101", today)
-    r = svc.handle_turn("EMP101", conv, "Book a room tomorrow at 15:00 for 1 hour for 6 people with video conferencing", today)
+    r = svc.handle_turn("EMP101", conv, f"Book a room on {next_booking_day(today)} at 15:00 for 1 hour for 6 people with video conferencing", today)
     assert r.pending_proposal and r.status == "awaiting_approval"
     before = sqlite3.connect(tmp_path / "o.db").execute("SELECT COUNT(*) FROM bookings").fetchone()[0]
     svc2 = _svc(tmp_path)  # new service object = app restart
@@ -291,10 +292,13 @@ def test_a05_streamlit_screen_runs_with_sample_replies(tmp_path, monkeypatch):
     monkeypatch.chdir(ROOT)
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     assert not at.exception
-    at.sidebar.button[0].click().run()  # New visit
+    at.button(key="demo_sso").click().run()
+    at.button(key="sign_in_EMP101").click().run()
+    at.toggle(key="animate_replies").set_value(False)
+    at.button(key="new_chat").click().run()
     at.chat_input[0].set_value("When does the facilities desk close?").run()
     assert not at.exception
-    assert "08:00-20:00" in at.chat_message[-1].markdown[0].value
+    assert HOURS in at.chat_message[-1].markdown[0].value
 
 
 # ---------------------------------------------------------------------------
@@ -334,18 +338,20 @@ def _count(db, table="bookings", where="1=1"):
 
 def test_a01_slot_taken_while_approval_waits_gives_conflict(tmp_path):
     """EMP101 waits at "approve?", EMP102 books the same slot, then EMP101 says yes: nothing is double-booked."""
-    from datetime import timedelta
+    from evaluation.clock import frozen_clock
     from servicemate.database.loader import load_csv_dir
 
     office_db = tmp_path / "office.db"
     load_csv_dir(db_path=office_db)
-    request = {**REQUEST, "booking_date": (date.today() + timedelta(days=10)).isoformat()}
+    day = "2026-12-14"
+    request = {**REQUEST, "booking_date": "2026-12-15", "start_time": "15:00"}
     graph = build_booking_graph(open_checkpointer(tmp_path / "m.db"), office_db)
-    start_booking(graph, "EMP101", "c1", request, "book Kaveri", date.today().isoformat())
-    start_booking(graph, "EMP102", "c2", request, "book Kaveri", date.today().isoformat())
-    assert resume_booking(graph, "EMP102", "c2", "yes")["status"] == "booked"
-    before = _count(office_db)
-    state = resume_booking(graph, "EMP101", "c1", "yes")
+    with frozen_clock(day):
+        start_booking(graph, "EMP101", "c1", request, "book Kaveri", day)
+        start_booking(graph, "EMP102", "c2", request, "book Kaveri", day)
+        assert resume_booking(graph, "EMP102", "c2", "yes")["status"] == "booked"
+        before = _count(office_db)
+        state = resume_booking(graph, "EMP101", "c1", "yes")
     assert state["status"] == "failed"
     assert "already booked" in state["messages"][-1]["content"]
     assert _count(office_db) == before
@@ -354,7 +360,7 @@ def test_a01_slot_taken_while_approval_waits_gives_conflict(tmp_path):
 def _book_one(svc, conv, today):
     """Book a room 10 days ahead through the screen's service and return the booking id."""
     from datetime import timedelta
-    when = (today + timedelta(days=10)).isoformat()
+    when = next_booking_day(today + timedelta(days=9)).isoformat()
     svc.handle_turn("EMP101", conv, f"Book a room for 6 people with VC on {when} at 10:00 for 1 hour", today)
     return svc.handle_turn("EMP101", conv, "yes", today).booking_id
 
@@ -402,7 +408,7 @@ def test_a05_unreliable_backend_recovers_or_stops(tmp_path, mode, booked, phrase
     svc = _svc(tmp_path)
     svc.failure_mode = mode
     conv, _ = svc.new_visit("EMP101", today)
-    when = (today + timedelta(days=10)).isoformat()
+    when = next_booking_day(today + timedelta(days=9)).isoformat()
     svc.handle_turn("EMP101", conv, f"Book a room for 6 people with VC on {when} at 10:00 for 1 hour", today)
     before = _count(svc.office_db)
     reply = svc.handle_turn("EMP101", conv, "yes", today).reply
@@ -425,6 +431,6 @@ def test_a05_tool_reason_and_bare_answers(tmp_path):
     svc = _svc(tmp_path)
     conv, _ = svc.new_visit("EMP101", today)
     assert "nothing waiting" in svc.handle_turn("EMP101", conv, "yes", today).reply
-    svc.handle_turn("EMP101", conv, "I need a meeting room tomorrow at 21:00", today)
+    svc.handle_turn("EMP101", conv, f"I need a meeting room on {next_booking_day(today)} at 21:00", today)
     reply = svc.handle_turn("EMP101", conv, "6", today).reply  # bare number answers "how many people?"
-    assert "08:00-20:00" in reply
+    assert HOURS in reply

@@ -12,12 +12,13 @@ import argparse
 import csv
 import re
 import sys
-from datetime import date
+from datetime import date, time
 from pathlib import Path
 
 from servicemate.database.connection import (
     DEFAULT_DB_PATH, PROJECT_ROOT, connect, create_schema, table_counts,
 )
+from servicemate.office_policy import slot_problem
 
 DEFAULT_CSV_DIR = PROJECT_ROOT / "data"
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -104,8 +105,8 @@ def validate_rows(employees, rooms, bookings, tickets):
         if not (TIME_RE.match(s) and TIME_RE.match(e)):
             problems.append(f"{where}: malformed time '{s}'-'{e}' (use HH:MM)")
             continue
-        if not ("08:00" <= s < e <= "20:00"):
-            problems.append(f"{where}: {s}-{e} is outside 08:00-20:00 or ends before it starts")
+        if problem := slot_problem(date.fromisoformat(r["booking_date"]), time.fromisoformat(s), time.fromisoformat(e)):
+            problems.append(f"{where}: {problem}")
         if r.get("status") not in ("CONFIRMED", "CANCELLED"):
             problems.append(f"{where}: unknown status '{r.get('status')}'")
             continue

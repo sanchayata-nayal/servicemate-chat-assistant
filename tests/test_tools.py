@@ -7,6 +7,7 @@ import pytest
 
 from pydantic import ValidationError
 
+from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import (
     AvailabilityInput,
     BookingInput,
@@ -42,9 +43,9 @@ def test_db(tmp_path):
 @pytest.fixture
 def valid_request():
 
-    tomorrow = datetime.now(
+    tomorrow = next_booking_day(datetime.now(
         ZoneInfo("Asia/Kolkata")
-    ).date() + timedelta(days=1)
+    ).date())
 
     return {
         "booking_date": tomorrow,
