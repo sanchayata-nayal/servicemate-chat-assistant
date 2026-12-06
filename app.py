@@ -281,6 +281,11 @@ def show_assistant(messages, pending, search, employee, session_date, now, submi
     def start_wizard():
         st.session_state["booking_wizard"] = {"step": 0, "fields": {}}
 
+    def send_message():
+        if message := st.session_state["desk_message"]:
+            st.session_state.pop("booking_wizard", None)
+            submit(message, rerun=False)
+
     queued = st.session_state.pop("queued_turn", None)
     if messages and messages[0]["role"] == "assistant" and GREETING.match(messages[0]["content"]):
         messages = messages[1:]
@@ -306,22 +311,31 @@ def show_assistant(messages, pending, search, employee, session_date, now, submi
 
             processing_action = st.empty()
             actions = st.empty()
-        dock = st.empty()
+
+        source = queued.get("source") if queued else None
+        with st.container(key="composer_dock"):
+            wizard = st.empty()
+            if source == "find_rooms":
+                with wizard.container(), st.container(key="booking_wizard_loading"):
+                    card_loading("Finding rooms…")
+            elif st.session_state.get("booking_wizard") and not pending:
+                with wizard.container():
+                    show_booking_wizard(now, session_date, EQUIPMENT, submit)
+
+            st.chat_input("Message the facilities desk", key="desk_message", submit_mode="disable",
+                          on_submit=send_message)
+            shortcuts = st.container()
 
         if queued:
-            source = queued.get("source")
             with processing_action.container():
                 if pending and source in {"confirm_action", "decline_action"}:
                     show_approval(pending, submit, loading_key=source)
                 elif search and source and source.startswith("choose_room_"):
                     card_loading(f"Checking {queued['action']['room_name']}…")
-            with dock.container():
-                if source == "find_rooms":
-                    with st.container(key="booking_wizard_loading"):
-                        card_loading("Finding rooms…")
-                st.chat_input("Message the facilities desk", key="desk_message_busy", disabled=True)
             response, search, record_view = finish_turn(queued, indicator, process, animate)
             processing_action.empty()
+            if source == "find_rooms":
+                wizard.empty()
             pending = response.pending_proposal
             with activity.container():
                 show_tool_activity(getattr(response, "tool_activity", []), len(messages) + 1)
@@ -336,19 +350,13 @@ def show_assistant(messages, pending, search, employee, session_date, now, submi
                 for key in ("booking_query", "booking_search_open", "booking_page", "tickets_page"):
                     st.session_state.pop(key, None)
                 open_tab(RECORDS_TAB)
-        with dock.container():
-            if st.session_state.get("booking_wizard") and not pending:
-                show_booking_wizard(now, session_date, EQUIPMENT, submit)
-            placeholder = "Message the facilities desk" if not pending else "Type a correction, or confirm above"
-            if message := st.chat_input(placeholder, key="desk_message", submit_mode="disable"):
-                st.session_state.pop("booking_wizard", None)
-                submit(message)
 
-            if not pending and not st.session_state.get("booking_wizard"):
-                with st.container(key="quick_actions", horizontal=True, horizontal_alignment="center", gap="small"):
-                    st.button("Book a room", key="quick_booking", icon=":material/event_available:", on_click=start_wizard)
-                    if st.button("Report a problem", key="quick_maintenance", icon=":material/build:"):
-                        report_problem(submit)
+        if not pending and not st.session_state.get("booking_wizard"):
+            with shortcuts.container(), st.container(key="quick_actions", horizontal=True,
+                                                     horizontal_alignment="center", gap="small"):
+                st.button("Book a room", key="quick_booking", icon=":material/event_available:", on_click=start_wizard)
+                if st.button("Report a problem", key="quick_maintenance", icon=":material/build:"):
+                    report_problem(submit)
 
 
 def show_preferences(service, employee, session_date, memory_db):
@@ -483,14 +491,14 @@ def main():
 
     conversation = st.session_state.get("conversation_id")
     pending = service.pending_proposal(employee, conversation) if conversation else None
-    assistant_view = st.empty()
-    records_view = st.empty()
+    # Keep a fixed position for each view and clear only the inactive one.
+    assistant_view = st.container(key="desk_chat_layout") if view == ASSISTANT_TAB else st.empty()
+    records_view = st.container(key="records_panel") if view == RECORDS_TAB else st.empty()
     if view == ASSISTANT_TAB:
-        records_view.empty()
         messages = service.transcript(employee, conversation) if conversation else []
         search = room_search(conversation)
         linked_conversation, record_view = st.session_state.get("record_view_link", (None, None))
-        with assistant_view.container(), st.container(key="desk_chat_layout"):
+        with assistant_view:
             chat, history = st.columns([3.1, 1], gap="medium")
             with history, st.container(key="desk_chat_history"):
                 show_history(service, memory_db, employee, resume, delete_conversation, conversation,
@@ -502,10 +510,9 @@ def main():
                     process=process, animate=animate, demo_mode=demo_mode,
                 )
     if view == RECORDS_TAB:
-        assistant_view.empty()
         now = datetime.now(IST)
         clock = now.time() if session_date == now.date() else time.min
-        with records_view.container(), st.container(key="records_panel"):
+        with records_view:
             show_records(service.office_db, employee, session_date, clock, pending,
                          cancel=lambda booking_id, _: submit(f"Cancel {booking_id}.", source="cancel_booking"))
 
