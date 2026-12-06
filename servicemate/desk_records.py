@@ -7,9 +7,14 @@ import re
 import streamlit as st
 
 from servicemate.database.connection import connect
+from servicemate.desk_widgets import card_button
 from servicemate.memory.demo_service import calendar_file, my_tickets
 
 PAGE_SIZE = 6
+UPCOMING = "Upcoming bookings"
+CANCELLED = "Cancelled bookings"
+TICKETS = "Maintenance tickets"
+BOOKING_VIEWS = {UPCOMING: "Upcoming", "Past bookings": "Past", CANCELLED: "Cancelled"}
 
 
 def display_date(value):
@@ -69,17 +74,39 @@ def _booking_card(item, category, database, employee, pending, cancel):
             if ics := calendar_file(database, employee, booking_id):
                 actions.download_button("Calendar", ics, file_name=f"{item['room_name']}.ics", mime="text/calendar",
                                         key=f"ics_{booking_id}", icon=":material/download:", on_click="ignore")
-            if actions.button("Request cancellation", key=f"cancel_{booking_id}", type="tertiary",
-                              icon=":material/event_busy:", disabled=bool(pending)):
-                cancel(booking_id, item["room_name"])
+            with actions:
+                if card_button("Request cancellation", loading="Opening review…", key=f"cancel_{booking_id}",
+                               type="tertiary", icon=":material/event_busy:", disabled=bool(pending)):
+                    cancel(booking_id, item["room_name"])
+
+
+def _toggle_booking_search():
+    opened = not st.session_state.get("booking_search_open", False)
+    st.session_state["booking_search_open"] = opened
+    if not opened:
+        st.session_state.pop("booking_query", None)
 
 
 def show_records(database, employee, day, clock, pending, cancel):
     st.header("Bookings & tickets")
-    st.session_state.setdefault("record_section", "Bookings")
-    section = st.segmented_control("Records", ["Bookings", "Tickets"], required=True,
-                                   label_visibility="collapsed", key="record_section")
-    if section == "Tickets":
+    st.session_state.setdefault("record_view", UPCOMING)
+    query = ""
+    with st.container(key="records_toolbar", horizontal=True, horizontal_alignment="distribute",
+                      vertical_alignment="bottom", gap="small"):
+        view = st.selectbox("Show", [*BOOKING_VIEWS, TICKETS], index=None, required=True,
+                            key="record_view", persist_state="session", width=265) or UPCOMING
+        if view != TICKETS:
+            with st.container(key="booking_search_controls", horizontal=True, vertical_alignment="center",
+                              width="content", gap="xsmall"):
+                opened = st.session_state.get("booking_search_open", False)
+                if opened:
+                    query = st.text_input("Find a booking", placeholder="Search by room", width=200,
+                                          label_visibility="collapsed", key="booking_query",
+                                          persist_state="session").strip()
+                st.button("Close booking search" if opened else "Search bookings", key="toggle_booking_search",
+                          icon=":material/close:" if opened else ":material/search:",
+                          on_click=_toggle_booking_search)
+    if view == TICKETS:
         tickets = my_tickets(database, employee)
         if not tickets:
             st.info("You have no maintenance tickets yet.")
@@ -95,11 +122,7 @@ def show_records(database, employee, day, clock, pending, cancel):
                     st.write(issue_text(ticket["issue"]))
         return
 
-    st.session_state.setdefault("booking_status", "Upcoming")
-    status_filter, room_search = st.columns([1, 1], vertical_alignment="center")
-    category = status_filter.segmented_control("Booking status", ["Upcoming", "Past", "Cancelled"],
-                                              required=True, key="booking_status")
-    query = room_search.text_input("Find a booking", placeholder="Search by room", key="booking_query").strip()
+    category = BOOKING_VIEWS[view]
     filter_key = (category, query)
     if st.session_state.get("booking_filter") != filter_key:
         st.session_state["booking_filter"] = filter_key

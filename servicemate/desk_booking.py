@@ -5,9 +5,10 @@ from datetime import date, datetime, time, timedelta
 import streamlit as st
 
 from servicemate.desk_records import display_date, display_time
+from servicemate.desk_widgets import card_button
 from servicemate.office_policy import OFFICE_CLOSE, OFFICE_OPEN, SLOT_MINUTES, next_booking_day, slot_problem
 
-BOOKING_STEPS = ("Date", "Start time", "Duration", "People", "Equipment")
+STEP_COUNT = 5
 
 
 def _minutes(value):
@@ -46,22 +47,20 @@ def _step_field(step, fields, today, equipment_choices):
 def show_booking_wizard(now, session_date, equipment_choices, submit):
     state = st.session_state["booking_wizard"]
     step, fields = state["step"], dict(state["fields"])
-    last = step == len(BOOKING_STEPS) - 1
+    last = step == STEP_COUNT - 1
     today = max(now.date(), session_date)
-    with st.container(border=True, key="booking_wizard_panel"):
-        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
-            st.markdown("#### Book a room")
+    with st.container(key="booking_wizard_panel", gap="xsmall"):
+        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", gap="xsmall"):
+            st.caption(f"Book a room · Step {step + 1} of {STEP_COUNT}")
             if st.button("Close", key="close_booking_wizard", icon=":material/close:", type="tertiary"):
                 st.session_state.pop("booking_wizard", None)
                 st.rerun()
-        st.caption(f"Step {step + 1} of {len(BOOKING_STEPS)} · {BOOKING_STEPS[step]}")
-        st.progress((step + 1) / len(BOOKING_STEPS))
         with st.form(f"booking_question_{step}", border=False):
             key, value = _step_field(step, fields, today, equipment_choices)
-            forward, previous = st.columns(2)
-            go = forward.form_submit_button("Find rooms" if last else "Continue", type="primary",
-                                            icon=":material/search:" if last else ":material/arrow_forward:")
-            back = previous.form_submit_button("Back", disabled=step == 0, type="tertiary")
+            with st.container(horizontal=True, horizontal_alignment="right", gap="xsmall"):
+                back = step > 0 and st.form_submit_button("Back", type="tertiary")
+                go = st.form_submit_button("Find rooms" if last else "Continue", type="secondary",
+                                           icon=":material/search:" if last else ":material/arrow_forward:")
 
         if back:
             st.session_state["booking_wizard"] = {"step": step - 1, "fields": fields}
@@ -98,18 +97,21 @@ def show_booking_wizard(now, session_date, equipment_choices, submit):
 
 def show_room_choices(search, submit):
     slot = search["slot"]
-    st.markdown("#### Available rooms")
-    st.caption(f"{display_date(slot['booking_date'])} · {display_time(slot['start_time'])} IST")
-    rooms = search["rooms"]
-    for index in range(0, len(rooms), 2):
-        for column, room in zip(st.columns(2), rooms[index:index + 2]):
-            name = room["room_name"]
-            with column, st.container(border=True, key=f"room_option_{room['room_id']}"):
-                st.markdown(f"**{name}**")
-                st.caption(f"Floor {room['floor']} · Seats {room['capacity']}")
-                if room["equipment"]:
-                    st.caption(room["equipment"].replace(",", " · "))
-                if st.button(f"Choose {name}", key=f"choose_room_{room['room_id']}",
-                             icon=":material/arrow_forward:", width="stretch"):
-                    submit(f"I’d like {name}.", action={"kind": "select_room", "room_name": name,
-                                                       "search_id": search["id"]})
+    with st.container(key="room_results", gap="small"):
+        st.markdown("#### Available rooms")
+        st.caption(f"{display_date(slot['booking_date'])} · {display_time(slot['start_time'])} IST · "
+                   f"{round(slot['duration_hours'] * 60)} minutes")
+        rooms = search["rooms"]
+        for index in range(0, len(rooms), 2):
+            for column, room in zip(st.columns(2, gap="small"), rooms[index:index + 2]):
+                name = room["room_name"]
+                with column, st.container(border=True, key=f"room_option_{room['room_id']}", gap="xsmall"):
+                    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+                        st.markdown(f"**{name}**", width="content")
+                        st.badge(f"Seats {room['capacity']}", icon=":material/group:", color="primary")
+                    st.caption(f"Floor {room['floor']}")
+                    st.caption(room["equipment"].replace(",", " · ") or "No equipment listed")
+                    if card_button(f"Choose {name}", loading="Checking room…", key=f"choose_room_{room['room_id']}",
+                                   type="tertiary", icon=":material/arrow_forward:", width="stretch"):
+                        submit(f"I’d like {name}.", action={"kind": "select_room", "room_name": name,
+                                                           "search_id": search["id"]})

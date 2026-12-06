@@ -18,7 +18,7 @@ from servicemate.desk_access import require_employee, sign_out
 from servicemate.desk_booking import show_booking_wizard, show_room_choices
 from servicemate.desk_copy import GREETING, assistant_copy, user_copy
 from servicemate.desk_history import show_history
-from servicemate.desk_records import display_date, display_time, issue_text, show_records
+from servicemate.desk_records import CANCELLED, TICKETS, UPCOMING, display_date, display_time, issue_text, show_records
 from servicemate.event_log import EventLogger
 from servicemate.memory.checkpoints import list_conversations, thread_id_for
 from servicemate.memory.long_term import PREFERENCE_KEYS
@@ -65,8 +65,12 @@ def get_service(memory_path, office_path, sample_mode, agent_mode):
 
 
 def show_topbar(employee, sso, sample_mode):
+    def close_settings():
+        st.session_state["account_settings"] = False
+
     def open_memory():
         st.session_state["account_menu_open"] = False
+        close_settings()
         st.session_state["show_memory"] = True
 
     with st.container(key="desk_topbar", horizontal=True, vertical_alignment="center",
@@ -80,33 +84,38 @@ def show_topbar(employee, sso, sample_mode):
             """,
             width="content",
         )
+        with st.container(key="desk_switcher", width="content"):
+            view = st.segmented_control("Workspace view", (ASSISTANT_TAB, RECORDS_TAB), required=True,
+                                        label_visibility="collapsed", key="desk_tabs")
         with st.container(key="desk_controls", width="content", horizontal=True,
                           vertical_alignment="center", gap="small"):
             if st.button("New chat", key="new_chat", type="tertiary", icon=":material/add:"):
-                for key in ("conversation_id", "queued_turn", "chat_draft", "record_link", "booking_wizard"):
+                for key in ("conversation_id", "queued_turn", "chat_draft", "record_view_link", "booking_wizard"):
                     st.session_state.pop(key, None)
                 st.session_state["account_menu_open"] = False
+                close_settings()
                 open_tab(ASSISTANT_TAB)
             with st.expander("My account", icon=":material/account_circle:", key="account_menu_open",
-                             on_change="rerun"):
+                             on_change=close_settings):
                 with st.container(key="account_menu"):
                     profile = EMPLOYEES[employee]
                     st.markdown(f"**{profile['full_name']}**")
                     st.caption(f"{profile['department']} · Floor {profile['floor']}")
                     st.button("My memory", icon=":material/memory:", type="tertiary", key="open_memory",
                               on_click=open_memory)
-                    st.markdown("**Settings**")
-                    animate = st.toggle("Animate replies", value=True, key="animate_replies")
                     session_date = datetime.now(IST).date()
                     mode = "Normal"
-                    if not sso:
-                        st.caption("Demo controls")
-                        session_date = st.date_input("Session date", value=session_date)
-                        options = [name for name in FAILURE_MODES if not (sample_mode and name.startswith("Random"))]
-                        mode = st.selectbox("Office system", options)
+                    with st.expander("Settings", icon=":material/settings:", key="account_settings",
+                                     type="compact", on_change="rerun"):
+                        animate = st.toggle("Animate replies", value=True, key="animate_replies")
+                        if not sso:
+                            st.caption("Demo controls")
+                            session_date = st.date_input("Session date", value=session_date)
+                            options = [name for name in FAILURE_MODES if not (sample_mode and name.startswith("Random"))]
+                            mode = st.selectbox("Office system", options)
                     st.button("Sign out", icon=":material/logout:", type="tertiary", key="sign_out",
                               on_click=sign_out, args=(sso,))
-    return session_date, mode, animate
+    return view, session_date, mode, animate
 
 
 def show_welcome(first_name):
@@ -196,19 +205,19 @@ def type_reply(target, text):
 def show_message(role, text, index):
     avatar = ":material/apartment:" if role == "assistant" else ":material/person:"
     with st.container(key=f"chat_{role}_{index}"), st.chat_message(role, avatar=avatar):
-        st.markdown(text)
+        st.empty().markdown(text)
 
 
-def show_turn(queued, process, animate):
-    show_message("user", user_copy(queued["message"]), "queued")
-    with st.chat_message("assistant", avatar=":material/apartment:"):
+def show_turn(queued, index, process, animate):
+    show_message("user", user_copy(queued["message"]), index)
+    with st.container(key=f"chat_assistant_{index + 1}"), st.chat_message("assistant", avatar=":material/apartment:"):
         indicator = st.empty()
         indicator.html(
             '<div class="desk-typing" role="status"><span></span><span></span><span></span>'
             '<span class="desk-typing-label">ServiceMate is working on your request</span></div>'
         )
         started = monotonic()
-        response = process(queued["conversation"], queued["message"], queued.get("action"))
+        response, search, record_view = process(queued["conversation"], queued["message"], queued.get("action"))
         if animate:
             sleep(max(0.0, REPLY_PAUSE - (monotonic() - started)))
         text = assistant_copy(response.reply, response.pending_proposal)
@@ -216,19 +225,17 @@ def show_turn(queued, process, animate):
             type_reply(indicator, text)
         else:
             indicator.markdown(text)
-    st.rerun()
+    return response.pending_proposal, search, record_view
 
 
-def show_assistant(messages, pending, search, employee, session_date, now, submit, show_record_link, process, animate):
+def show_assistant(messages, pending, search, employee, session_date, now, submit, record_view, process, animate):
     queued = st.session_state.pop("queued_turn", None)
     if messages and messages[0]["role"] == "assistant" and GREETING.match(messages[0]["content"]):
         messages = messages[1:]
 
     with st.container(key="assistant_panel"):
-        if messages or queued:
-            scroll = len(messages) > 6
-            with st.container(height=400 if scroll else "content", border=False,
-                              autoscroll=True if scroll else None, key="desk_transcript"):
+        with st.container(height=400, border=False, autoscroll=True, key="desk_transcript"):
+            if messages or queued:
                 for index, message in enumerate(messages):
                     role = message["role"]
                     if role == "assistant":
@@ -237,19 +244,19 @@ def show_assistant(messages, pending, search, employee, session_date, now, submi
                         text = user_copy(message["content"])
                     show_message(role, text, index)
                 if queued:
-                    show_turn(queued, process, animate)
-        else:
-            show_welcome(EMPLOYEES[employee]["full_name"].split()[0])
+                    pending, search, record_view = show_turn(queued, len(messages), process, animate)
+            else:
+                show_welcome(EMPLOYEES[employee]["full_name"].split()[0])
 
-        if pending:
-            show_approval(pending, submit)
-        elif search and not st.session_state.get("booking_wizard"):
-            show_room_choices(search, submit)
-        elif show_record_link and st.button("View bookings & tickets", icon=":material/arrow_forward:"):
-            st.session_state["record_section"], st.session_state["booking_status"] = show_record_link
-            for key in ("booking_query", "booking_page", "tickets_page"):
-                st.session_state.pop(key, None)
-            open_tab(RECORDS_TAB)
+            if pending:
+                show_approval(pending, submit)
+            elif search and not st.session_state.get("booking_wizard"):
+                show_room_choices(search, submit)
+            elif record_view and st.button("View bookings & tickets", icon=":material/arrow_forward:"):
+                st.session_state["record_view"] = record_view
+                for key in ("booking_query", "booking_search_open", "booking_page", "tickets_page"):
+                    st.session_state.pop(key, None)
+                open_tab(RECORDS_TAB)
         if st.session_state.get("booking_wizard") and not pending:
             show_booking_wizard(now, session_date, EQUIPMENT, submit)
         placeholder = "Message the facilities desk" if not pending else "Type a correction, or confirm above"
@@ -319,7 +326,10 @@ def main():
     office_db = os.getenv("SERVICEMATE_DB")
     sample_mode = os.getenv("SERVICEMATE_SAMPLE_REPLIES", "").lower() in {"1", "true", "yes"}
     service = get_service(memory_db, office_db, sample_mode, os.getenv("SERVICEMATE_MODE", "fixed"))
-    session_date, mode, animate = show_topbar(employee, sso, sample_mode)
+    if tab := st.session_state.pop("next_tab", None):
+        st.session_state["desk_tabs"] = tab
+    st.session_state.setdefault("desk_tabs", ASSISTANT_TAB)
+    view, session_date, mode, animate = show_topbar(employee, sso, sample_mode)
 
     def resume(conversation):
         st.session_state["conversation_id"] = conversation
@@ -333,6 +343,9 @@ def main():
             st.session_state["conversation_id"] = conversation
         st.session_state["queued_turn"] = {"conversation": conversation, "message": message, "action": action}
         open_tab(ASSISTANT_TAB)
+
+    def room_search(conversation):
+        return service.room_search(employee, conversation) if conversation and not sample_mode else None
 
     def process(conversation, message, action):
         backend = FAILURE_MODES[mode]
@@ -352,43 +365,44 @@ def main():
         if not service.transcript(employee, conversation):
             st.session_state.pop("conversation_id", None)
             st.toast(result.reply)
+            st.rerun()
         writes = {call["name"] for call in result.tool_calls if call["status"] == "SUCCESS"} & {
             "book_room", "cancel_booking", "raise_maintenance_ticket",
         }
+        record_view = None
         if writes:
-            section = "Tickets" if writes == {"raise_maintenance_ticket"} else "Bookings"
-            filter_name = "Cancelled" if writes == {"cancel_booking"} else "Upcoming"
-            st.session_state["record_link"] = (conversation, section, filter_name)
+            record_view = {
+                frozenset({"raise_maintenance_ticket"}): TICKETS,
+                frozenset({"cancel_booking"}): CANCELLED,
+            }.get(frozenset(writes), UPCOMING)
+            st.session_state["record_view_link"] = (conversation, record_view)
         else:
-            st.session_state.pop("record_link", None)
-        return result
+            st.session_state.pop("record_view_link", None)
+        return result, room_search(conversation), record_view
 
     if mode != "Normal":
-        st.info(f"Demo mode · {mode}", icon=":material/science:")
-    if tab := st.session_state.pop("next_tab", None):
-        st.session_state["desk_tabs"] = tab
-    assistant, records = st.tabs([ASSISTANT_TAB, RECORDS_TAB], key="desk_tabs", on_change="rerun")
-
+        with st.container(key="demo_mode_banner"):
+            st.info(f"Demo mode · {mode}", icon=":material/science:")
     conversation = st.session_state.get("conversation_id")
     pending = service.pending_proposal(employee, conversation) if conversation else None
-    if assistant.open:
+    if view == ASSISTANT_TAB:
         messages = service.transcript(employee, conversation) if conversation else []
-        search = service.room_search(employee, conversation) if conversation and not sample_mode else None
-        record_link = st.session_state.get("record_link")
-        with assistant, st.container(key="desk_chat_layout"):
+        search = room_search(conversation)
+        linked_conversation, record_view = st.session_state.get("record_view_link", (None, None))
+        with st.container(key="desk_chat_layout"):
             chat, history = st.columns([3.1, 1], gap="medium")
             with chat, st.container(key="desk_chat_main"):
                 show_assistant(
                     messages, pending, search, employee, session_date, datetime.now(IST), submit,
-                    show_record_link=record_link[1:] if record_link and record_link[0] == conversation else None,
+                    record_view=record_view if linked_conversation == conversation else None,
                     process=process, animate=animate,
                 )
             with history, st.container(key="desk_chat_history"):
-                show_history(service, memory_db, employee, resume, IST, conversation)
-    if records.open:
+                show_history(service, memory_db, employee, resume, conversation)
+    if view == RECORDS_TAB:
         now = datetime.now(IST)
         clock = now.time() if session_date == now.date() else time.min
-        with records, st.container(key="records_panel"):
+        with st.container(key="records_panel"):
             show_records(service.office_db, employee, session_date, clock, pending,
                          cancel=lambda booking_id, _: submit(f"Cancel {booking_id}."))
 

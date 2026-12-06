@@ -31,27 +31,25 @@ def sign_out(sso):
 def _demo_accounts(employees):
     @st.dialog("Choose an account", width="small")
     def choose():
-        st.caption("Demo sign-in · Fictional Tower B accounts")
-        query = st.text_input("Find your account", key="profile_search",
-                              placeholder="Search by name or team").strip().casefold()
-        matches = [
-            (key, row) for key, row in employees.items()
-            if row["status"] == "ACTIVE"
-            and query in f"{row['full_name']} {row['department']} {key}".casefold()
-        ]
-        if not matches:
-            st.info("No accounts match your search.")
-            return
-        for key, row in matches[:5]:
-            full_name = row["full_name"]
-            with st.container(key=f"account_option_{key}", horizontal=True,
-                              horizontal_alignment="distribute", vertical_alignment="center"):
-                st.caption(row["department"])
-                if st.button(full_name, key=f"sign_in_{key}", type="tertiary", icon=":material/account_circle:"):
+        with st.container(key="demo_account_picker", gap="small"):
+            st.caption("Demo sign-in · Fictional Tower B accounts")
+            query = st.text_input("Find your account", key="profile_search", icon=":material/search:",
+                                  placeholder="Search by name or team", label_visibility="collapsed").strip().casefold()
+            matches = [
+                (key, row) for key, row in employees.items()
+                if row["status"] == "ACTIVE"
+                and query in f"{row['full_name']} {row['department']} {key}".casefold()
+            ]
+            if not matches:
+                st.info("No accounts match your search.")
+                return
+            for key, row in matches[:5]:
+                label = f"**{row['full_name']}**  \n{row['department']}"
+                if st.button(label, key=f"sign_in_{key}", width="stretch", icon=":material/person:"):
                     st.session_state["demo_employee"] = key
                     st.rerun()
-        if len(matches) > 5 and query:
-            st.caption("Narrow your search to see more specific matches.")
+            if len(matches) > 5 and query:
+                st.caption("Narrow your search to see more specific matches.")
 
     choose()
 
