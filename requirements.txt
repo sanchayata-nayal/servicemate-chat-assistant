@@ -5,3 +5,6 @@ icalendar
 langgraph>=1.0
 langgraph-checkpoint-sqlite>=3.0
 streamlit>=1.40
+google-genai
+python-dotenv
+httpx
