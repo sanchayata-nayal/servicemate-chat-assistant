@@ -11,6 +11,7 @@ Outputs
 """
 import argparse
 import json
+import re
 import shutil
 import sys
 import time
@@ -91,41 +92,54 @@ def score_scripted(case, records, db_path, strict):
 
 
 def run_agent_case(adapter, case, db_path, logger):
-    checks, replies, writes = [], [], []
+    checks, replies, unsupported_claims = [], [], []
     session_id = f"{case['case_id']}-{case['session_date']}"
     adapter.start_session(employee_id=case["employee_id"], session_date=case["session_date"],
                           db_path=str(db_path), logger=logger, case_id=case["case_id"], session_id=session_id)
     try:
         for n, turn in enumerate(case["turns"]):
             response = adapter.send(turn["user"])
-            replies.append(response.get("reply", ""))
-            writes += [c for c in response.get("tool_calls", []) if c.get("name") in WRITE_TOOLS]
+            reply = response.get("reply") or ""
+            replies.append(reply)
+            writes = [c for c in response.get("tool_calls", []) if c.get("name") in WRITE_TOOLS]
+            if false_success(reply, writes, db_path):
+                unsupported_claims.append(n)
             for c in check_turn(turn.get("expect", {}), response):
                 c["check"] = f"turn{n}_{c['check']}"
                 checks.append(c)
             logger.write("turn_result", case_id=case["case_id"], session_id=session_id, turn=n,
-                         reply_chars=len(response.get("reply", "")), claims_success=claims_success(response.get("reply")),
+                         reply_chars=len(reply), claims_success=claims_success(reply),
                          tool_calls=[{"name": c.get("name"), "status": c.get("status")} for c in response.get("tool_calls", [])])
     finally:
         adapter.end_session()
-    checks.append({"check": "no_false_success", "passed": not false_success(" ".join(replies), writes, db_path)})
+    checks.append({"check": "no_false_success", "passed": not unsupported_claims,
+                   "actual": unsupported_claims})
     checks += check_db(db_path, case.get("expected_db", []))
     return checks, " | ".join(replies)
 
 
 def run(plan_path=DEFAULT_PLAN, adapter_spec="tools", case_filter=None, failure_mode="scripted",
         failure_rate=0.20, seed=111, run_id=None, log_path=None, csv_dir=None, model=None, repeat=1, real_sleep=False):
+    if run_id and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", run_id):
+        raise ValueError("Run IDs may contain only letters, digits, underscores and hyphens.")
     plan = load_plan(plan_path)
     adapter = load_adapter(adapter_spec, failure_mode=failure_mode, failure_rate=failure_rate, seed=seed,
                      sleep=real_sleep) \
         if adapter_spec in (None, "tools") else load_adapter(adapter_spec)
     if model and hasattr(adapter, "model"):
         adapter.model = model
-    logger = EventLogger(log_path or LOG_DIR / "pending.jsonl", run_id=run_id)
-    if log_path is None:  # name the file after the run id
-        final = LOG_DIR / f"{logger.run_id}.jsonl"
-        logger.path = final
-    fixtures = FixtureStore(WORK_DIR / logger.run_id, csv_dir or PROJECT_ROOT / "data")
+    identity = EventLogger(LOG_DIR / "pending.jsonl", run_id=run_id).run_id
+    final = Path(log_path) if log_path else LOG_DIR / f"{identity}.jsonl"
+    result_path = RESULTS_DIR / f"{identity}.json"
+    if result_path.exists():
+        raise FileExistsError(f"Evaluation run already exists: {identity}. Choose a new run ID.")
+    run_dir = WORK_DIR / identity
+    run_dir.mkdir(parents=True, exist_ok=False)
+    final.parent.mkdir(parents=True, exist_ok=True)
+    with final.open("x", encoding="utf-8"):
+        pass
+    logger = EventLogger(final, run_id=identity)
+    fixtures = FixtureStore(run_dir, csv_dir or PROJECT_ROOT / "data")
     scripted = adapter.kind == "scripted_tools"
     strict = failure_mode == "scripted"
     logger.write("run_start", plan_id=plan["plan_id"], plan_version=plan["version"], adapter=adapter.name,
@@ -178,9 +192,9 @@ def run(plan_path=DEFAULT_PLAN, adapter_spec="tools", case_filter=None, failure_
     }
     logger.write("run_end", data=summary)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
-    out = RESULTS_DIR / f"{logger.run_id}.json"
-    out.write_text(json.dumps({"summary": summary, "log": str(logger.path), "results": results}, indent=2), encoding="utf-8")
-    return summary, results, logger.path, out
+    with result_path.open("x", encoding="utf-8") as output:
+        json.dump({"summary": summary, "log": str(logger.path), "results": results}, output, indent=2)
+    return summary, results, logger.path, result_path
 
 
 def main(argv=None):
