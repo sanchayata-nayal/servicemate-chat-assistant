@@ -200,6 +200,9 @@ def book_room(
         booking_id = "BK-" + uuid4().hex
 
         # Step 11: Insert the actual booking
+        # Older Vamsi demo databases predate the shared attendee column.
+        if "attendees" not in {column["name"] for column in conn.execute("PRAGMA table_info(bookings)")}:
+            conn.execute("ALTER TABLE bookings ADD COLUMN attendees INTEGER NOT NULL DEFAULT 1 CHECK (attendees >= 1)")
         conn.execute("""
             INSERT INTO bookings (
                 booking_id,
@@ -208,9 +211,10 @@ def book_room(
                 booking_date,
                 start_time,
                 end_time,
-                status
+                status,
+                attendees
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             booking_id,
             session.employee_id,
@@ -218,7 +222,8 @@ def book_room(
             booking_date,
             start_time,
             end_time,
-            "CONFIRMED"
+            "CONFIRMED",
+            request.capacity,
         ))
 
         # Step 12: Prepare successful result

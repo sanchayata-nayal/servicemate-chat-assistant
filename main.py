@@ -20,6 +20,7 @@ def main(argv=None):
     parser.add_argument("--provider", choices=["mock", "gemini", "cloudflare"])
     parser.add_argument("--prompt", choices=["v1", "v2"], default="v1")
     parser.add_argument("--model-policy", action="store_true", help="Route policy questions through the model.")
+    parser.add_argument("--mode", choices=["fixed", "react"], default="fixed")
     parser.add_argument("--failure-mode", choices=["off", "random", "once", "down"], default="random")
     args = parser.parse_args(argv)
     today = args.date or datetime.now(ZoneInfo("Asia/Kolkata")).date()
@@ -29,6 +30,7 @@ def main(argv=None):
     service = ConversationService(
         args.memory_db, args.office_db, provider=args.provider, logger=logger,
         direct_policy=not args.model_policy, prompt_version=args.prompt,
+        mode=args.mode,
         fault_policy=FaultPolicy(mode=args.failure_mode),
     )
     try:

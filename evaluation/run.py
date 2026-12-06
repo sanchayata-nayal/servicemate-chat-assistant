@@ -130,7 +130,7 @@ def run(plan_path=DEFAULT_PLAN, adapter_spec="tools", case_filter=None, failure_
     strict = failure_mode == "scripted"
     logger.write("run_start", plan_id=plan["plan_id"], plan_version=plan["version"], adapter=adapter.name,
                  settings={"failure_mode": failure_mode, "failure_rate": failure_rate, "seed": seed, "repeat": repeat,
-                           "model": getattr(adapter, "model", None)},
+                           "model": getattr(adapter, "model", None), **getattr(adapter, "settings", {})},
                  fixture=plan["fixture"])
     results = []
     cases = [c for c in plan["cases"] if not case_filter or c["case_id"] in case_filter]
@@ -157,6 +157,9 @@ def run(plan_path=DEFAULT_PLAN, adapter_spec="tools", case_filter=None, failure_
                                            session_id=f"{case['case_id']}-{case['session_date']}")
                 checks, reply = score_scripted(case, records, db_path, strict)
             else:
+                if hasattr(adapter, "configure_case"):
+                    adapter.configure_case(case, failure_mode=failure_mode, failure_rate=failure_rate,
+                                           seed=seed * 1000 + idx, real_sleep=real_sleep)
                 checks, reply = run_agent_case(adapter, case, db_path, logger)
         passed = all(c["passed"] for c in checks)
         failed = [c for c in checks if not c["passed"]]

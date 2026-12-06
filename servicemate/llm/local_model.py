@@ -41,6 +41,10 @@ def _room(text):
 
 def _slots(text, today):
     values = parse_booking(text, today)
+    if room := _room(text):
+        values["room_name"] = room
+    else:
+        values.pop("room_name", None)
     if match := _RANGE.search(text):
         start, end = match.groups()
         first, last = _time(start, end[-2:]), _time(end)

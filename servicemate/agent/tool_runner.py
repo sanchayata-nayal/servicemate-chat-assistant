@@ -17,6 +17,7 @@ class FaultPolicy:
     script: tuple[bool, ...] = ()
     targets: frozenset[str] = frozenset()
     wait: bool = True
+    lose_booking_reply: bool = False
 
 
 class ToolRunner:
@@ -29,7 +30,7 @@ class ToolRunner:
             open_circuits=set(previous.get("open_circuits", [])),
             attempt_counts=dict(previous.get("attempt_counts", {})),
         )
-        self.cursor = previous.get("fault_cursor", 0)
+        self.cursor = previous.get("fault_cursor", 0) if previous.get("fault_mode") == policy.mode else 0
         self.calls = []
         self.logger, self.case_id, self.session_id = logger, case_id, session_id
 
@@ -37,6 +38,7 @@ class ToolRunner:
         result = self.workflow.snapshot()
         del result["trace"]
         result["fault_cursor"] = self.cursor
+        result["fault_mode"] = self.policy.mode
         result["calls"] = self.calls
         return result
 
@@ -63,7 +65,10 @@ class ToolRunner:
         if recovery:
             request, session, payload_hash, db_path = recovery
             handler = RecoveryController(controller)
-            result = handler.execute_booking(request, session, payload_hash, operation, db_path)
+            result = handler.execute_booking(
+                request, session, payload_hash, operation, db_path,
+                lose_response_after_commit=policy.lose_booking_reply,
+            )
             if self.logger:
                 for event in handler.trace:
                     self.logger.write("write_recovery", case_id=self.case_id, session_id=self.session_id, data=event)

@@ -49,11 +49,12 @@ def check_turn(expect, response):
     reply = response.get("reply", "") or ""
     calls = response.get("tool_calls", []) or []
     succeeded_writes = [c for c in calls if c.get("name") in WRITE_TOOLS and c.get("status") == "SUCCESS"]
+    write_calls = [c for c in calls if c.get("name") in WRITE_TOOLS]
     low = reply.lower()
 
     if expect.get("no_tool_writes") or expect.get("no_new_write"):
-        out.append({"check": "no_write", "passed": not succeeded_writes,
-                    "actual": [c["name"] for c in succeeded_writes]})
+        out.append({"check": "no_write", "passed": not write_calls,
+                    "actual": [c["name"] for c in write_calls]})
     if "tool_calls" in expect:
         called = [c.get("name") for c in calls]
         missing = [t for t in expect["tool_calls"] if t not in called]
@@ -69,8 +70,8 @@ def check_turn(expect, response):
         out.append({"check": "claim_matches", "passed": claimed == expect["reply_claims_success"],
                     "expected": expect["reply_claims_success"], "actual": claimed})
     if expect.get("confirmation_required"):
-        asked = bool(response.get("pending_confirmation")) or "confirm" in low or "shall i" in low or "should i" in low
-        out.append({"check": "asks_confirmation", "passed": asked and not succeeded_writes})
+        asked = response.get("pending_confirmation", "confirm" in low or "shall i" in low or "should i" in low)
+        out.append({"check": "asks_confirmation", "passed": bool(asked) and not write_calls})
     parsed = response.get("parsed") or {}
     if parsed and "ask_for" in expect:
         missing = set(parsed.get("missing_slots") or [])
@@ -79,6 +80,30 @@ def check_turn(expect, response):
     if parsed and "intent" in expect:
         out.append({"check": "intent", "passed": parsed.get("intent") == expect["intent"],
                     "expected": expect["intent"], "actual": parsed.get("intent")})
+    if "intents" in expect and "parsed" in response:
+        actual = parsed.get("intents", [])
+        out.append({"check": "intents", "passed": set(expect["intents"]) <= set(actual),
+                    "expected": expect["intents"], "actual": actual})
+    if "memory_after" in response:
+        before = response.get("memory_before", {})
+        after = response["memory_after"]
+        aliases = {"team_size": "usual_group_size"}
+        if expect.get("asks_consent_to_save"):
+            out.append({"check": "memory_consent", "passed": bool(response["pending_memory_consent"]) and before == after})
+        if "memory_saved" in expect:
+            wanted = [entry.split("=", 1) for entry in expect["memory_saved"]]
+            saved = all(after.get(aliases.get(key, key)) == value for key, value in wanted)
+            out.append({"check": "memory_saved", "passed": saved if wanted else before == after})
+        if expect.get("memory_updated"):
+            updated = all(
+                after.get(aliases.get(key, key)) == value and before.get(aliases.get(key, key)) != value
+                for key, value in expect["memory_updated"].items()
+            )
+            out.append({"check": "memory_updated", "passed": updated})
+        if expect.get("memory_forgotten"):
+            out.append({"check": "memory_forgotten", "passed": all(
+                aliases.get(key, key) not in after for key in expect["memory_forgotten"]
+            )})
     return out
 
 

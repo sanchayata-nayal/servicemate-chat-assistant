@@ -86,6 +86,7 @@ def initialize_database(db_path=None):
                 start_time TEXT NOT NULL,
                 end_time TEXT NOT NULL,
                 status TEXT NOT NULL,
+                attendees INTEGER NOT NULL DEFAULT 1 CHECK (attendees >= 1),
                 FOREIGN KEY (room_id)
                     REFERENCES rooms(room_id)
             )

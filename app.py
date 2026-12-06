@@ -66,7 +66,9 @@ def get_service():
 
         log = EventLogger(Path("logs/local/streamlit.jsonl"))
         log.path = log.path.with_name(f"{log.run_id}-streamlit.jsonl")
-        return ConversationService(MEMORY_DB, OFFICE_DB, logger=log), "ServiceMate agent"
+        return ConversationService(
+            MEMORY_DB, OFFICE_DB, logger=log, mode=os.getenv("SERVICEMATE_MODE", "fixed"),
+        ), "ServiceMate agent"
     from servicemate.memory.demo_service import DemoService
 
     return DemoService(MEMORY_DB, OFFICE_DB), "Sample replies (offline)"

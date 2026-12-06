@@ -8,9 +8,12 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from servicemate.agent.extract import extract_turn
-from servicemate.agent.router import NOTHING_PENDING, POLICY, approval, is_direct_policy
+from servicemate.agent.memory_flow import apply_defaults, memory_reply, remember_booking
+from servicemate.agent.router import NOTHING_PENDING, OUT_OF_SCOPE, POLICY, approval, is_bulk_change, is_direct_policy
 from servicemate.agent.tool_runner import ToolRunner
-from servicemate.agent.workflows import SLOT_LABELS, approval_prompt, execute_write, prepare_request, write_reply
+from servicemate.agent.workflows import (
+    SLOT_LABELS, after_booking_conflict, approval_prompt, execute_write, prepare_request, write_reply,
+)
 from servicemate.schemas.actions import ToolStatus
 from servicemate.schemas.conversation import Request
 
@@ -26,6 +29,8 @@ class State(TypedDict, total=False):
     parsed: dict
     last_room: str | None
     last_booking_id: str | None
+    pending_memory: list[dict]
+    erase_checkpoints: bool
     next_node: str
 
 
@@ -35,6 +40,8 @@ class Context:
     today: date
     office_db: Path
     tools: ToolRunner
+    mode: str
+    erase_checkpoints: bool = False
 
     def event(self, phase, **data):
         if self.tools.logger:
@@ -68,7 +75,7 @@ def build_graph(service):
     def context(state):
         tools = ToolRunner(service.fault_policy, previous=state.get("workflow"), logger=service.logger,
                            case_id=service.case_id, session_id=service.session_id)
-        return Context(state["employee"], date.fromisoformat(state["today"]), service.office_db, tools)
+        return Context(state["employee"], date.fromisoformat(state["today"]), service.office_db, tools, service.mode)
 
     def understand(state):
         current = dict(state)
@@ -80,11 +87,20 @@ def build_graph(service):
 
         def reply(message, **changes):
             ctx.event("respond", route=changes.get("next_node", "end"))
-            base = {"workflow": ctx.tools.snapshot(), "parsed": {}, "proposals": [], "next_node": "end"}
+            base = {"workflow": ctx.tools.snapshot(), "parsed": {}, "proposals": [], "next_node": "end",
+                    "pending_memory": [], "erase_checkpoints": ctx.erase_checkpoints}
             return _reply(current, message, **{**base, **changes})
 
+        memory_turn = memory_reply(service.memory, ctx, text, current.get("pending_memory", []))
+        if memory_turn is not None:
+            message, pending_memory = memory_turn
+            return reply(message, requests=[], pending_memory=pending_memory)
         if approval(text) is not None:
             return reply(NOTHING_PENDING)
+        if is_bulk_change(text):
+            parsed = {"intent": "out_of_scope", "intents": ["out_of_scope"], "missing_slots": []}
+            ctx.event("understand", intents=parsed["intents"])
+            return reply(OUT_OF_SCOPE, requests=[], parsed=parsed)
         if service.direct_policy and is_direct_policy(text):
             ctx.event("understand", route="direct_policy")
             return reply(POLICY, requests=[])
@@ -96,7 +112,10 @@ def build_graph(service):
         if error:
             ctx.event("understand", outcome=error)
             return reply("I couldn't understand that request. Could you rephrase it?")
-        requests = _merge_requests(current.get("requests", []), turn.requests)
+        requests = [
+            apply_defaults(service.memory, ctx.employee, item, text)
+            for item in _merge_requests(current.get("requests", []), turn.requests)
+        ]
         requests = [
             item.model_copy(update={"room_name": current["last_room"]})
             if item.intent == "raise_maintenance_ticket" and not item.room_name and current.get("last_room")
@@ -115,7 +134,7 @@ def build_graph(service):
         if any(item.intent == "details" for item in requests):
             return reply("Which action would you like me to take with those details?", requests=[], parsed=parsed)
 
-        ctx.event("plan", route="fixed" if writes.intersection(intents) else "lookup_or_policy")
+        ctx.event("plan", route=service.mode if writes.intersection(intents) else "lookup_or_policy")
         messages, proposals = [], []
         for request in requests:
             message, proposed = prepare_request(ctx, request)
@@ -159,6 +178,7 @@ def build_graph(service):
     def execute(state):
         ctx = context(state)
         messages, last_room, booking_id = [], state.get("last_room"), None
+        retry_proposal = None
         for item in state["proposals"]:
             ctx.event("act", action=item["kind"], action_id=item["action_id"])
             result = execute_write(ctx, item)
@@ -166,11 +186,17 @@ def build_graph(service):
             if result.status == ToolStatus.SUCCESS and item["kind"] == "booking":
                 last_room = result.data["room_name"]
                 booking_id = result.data["booking_id"]
+                remember_booking(service.memory, ctx, result, item)
+            if result.status == ToolStatus.CONFLICT and item["kind"] == "booking" and len(state["proposals"]) == 1:
+                retry_proposal = after_booking_conflict(ctx, item)
             messages.append(write_reply(item["kind"], result))
+        if retry_proposal is not None:
+            messages.append(approval_prompt([retry_proposal]))
         ctx.event("respond", route="write_result")
         return _reply(
-            state, "\n\n".join(messages), proposals=[], parsed={}, workflow=ctx.tools.snapshot(),
-            last_room=last_room, last_booking_id=booking_id, next_node="end",
+            state, "\n\n".join(messages), proposals=[retry_proposal] if retry_proposal else [],
+            parsed={}, workflow=ctx.tools.snapshot(), last_room=last_room, last_booking_id=booking_id,
+            next_node="confirm" if retry_proposal else "end",
         )
 
     graph = StateGraph(State)
@@ -182,5 +208,5 @@ def build_graph(service):
     graph.add_conditional_edges("confirm", lambda s: s["next_node"], {
         "end": END, "confirm": "confirm", "execute": "execute", "understand": "understand",
     })
-    graph.add_edge("execute", END)
+    graph.add_conditional_edges("execute", lambda s: s["next_node"], {"confirm": "confirm", "end": END})
     return graph.compile(checkpointer=service.saver)

@@ -6,6 +6,7 @@ import sqlite3
 from pydantic import ValidationError
 
 from servicemate.agent.router import OUT_OF_SCOPE, POLICY
+from servicemate.agent.react import search_rooms
 from servicemate.database.connection import connect
 from servicemate.schemas.actions import (
     AvailabilityInput, BookingInput, CancellationInput, MaintenanceInput,
@@ -109,30 +110,57 @@ def _prepare_room(context, request):
     except ValidationError as exc:
         return ("I couldn't use those details. " +
                 " ".join(e["msg"].removeprefix("Value error, ") for e in exc.errors())), None
-    result = available(context, args)
+    fallback = []
+    if args["room_name"] and request.alternate_room:
+        fallback.append(request.alternate_room)
+    if args["room_name"] and (request.flexible_room or (
+        request.intent == "book_room" and _eligible_room(context.office_db, args)
+    )):
+        if not fallback or request.flexible_room:
+            fallback.append(None)
+    if context.mode == "react":
+        result, candidates = search_rooms(args, fallback, lambda data: available(context, data), context.event)
+    else:
+        result = available(context, args)
+        if result.status == ToolStatus.SUCCESS and not result.data["rooms"] and fallback:
+            context.event("plan", route="fixed_fallback", reason="requested_room_unavailable")
+            result = available(context, {**args, "room_name": fallback[0]})
+        candidates = result.data.get("rooms", [])
     if result.status != ToolStatus.SUCCESS:
         return error_reply(result), None
-    candidates = result.data["rooms"]
-    fallback = None
-    if args["room_name"] and not candidates:
-        if request.alternate_room:
-            fallback = {**args, "room_name": request.alternate_room}
-        elif request.flexible_room or (request.intent == "book_room" and _eligible_room(context.office_db, args)):
-            fallback = {**args, "room_name": None}
-    if fallback is not None:
-        context.event("plan", route="fixed_fallback", reason="requested_room_unavailable")
-        result = available(context, fallback)
-        if result.status != ToolStatus.SUCCESS:
-            return error_reply(result), None
-        candidates = result.data["rooms"]
     if not candidates:
-        return "No suitable room is available for that request.", None
+        return "A suitable room is not available for that request.", None
     if request.intent == "check_availability":
         names = ", ".join(room["room_name"] for room in candidates)
         return f"Available for {args['duration_hours']:g} h at {args['start_time']} IST: {names}.", None
     chosen = candidates[0]["room_name"]
-    prefix = f"{args['room_name']} is unavailable at that time. I found this alternative." if fallback else ""
-    return prefix, proposal("booking", {**args, "room_name": chosen})
+    alternative = args["room_name"] and chosen.casefold() != args["room_name"].casefold()
+    prefix = f"{args['room_name']} is unavailable at that time. I found this alternative." if alternative else ""
+    return prefix, proposal("booking", {
+        **args, "room_name": chosen, "flexible_room": request.flexible_room,
+        "alternate_room": request.alternate_room,
+    })
+
+
+def after_booking_conflict(context, item):
+    """Look for another explicitly permitted room. A new proposal requires a new yes."""
+    if context.mode != "react" or not (item.get("flexible_room") or item.get("alternate_room")):
+        return None
+    alternate = item.get("alternate_room")
+    if alternate and alternate.casefold() == item["room_name"].casefold():
+        alternate = None
+    if alternate is None and not item.get("flexible_room"):
+        return None
+    args = {key: item[key] for key in AvailabilityInput.model_fields}
+    args["room_name"] = alternate
+    context.event("plan", route="react", reason="conflict_after_approval")
+    fallback = [None] if alternate and item.get("flexible_room") else []
+    result, candidates = search_rooms(
+        args, fallback, lambda data: available(context, data), context.event, excluded_room=item["room_name"],
+    )
+    if result.status != ToolStatus.SUCCESS or not candidates:
+        return None
+    return proposal("booking", {**args, "room_name": candidates[0]["room_name"]})
 
 
 def prepare_request(context, request):

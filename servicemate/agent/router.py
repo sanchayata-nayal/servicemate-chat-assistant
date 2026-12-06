@@ -5,7 +5,7 @@ POLICY = (
     "The facilities desk is staffed 08:00–20:00 IST. "
     "Room bookings must be within those hours. You can cancel only your own bookings."
 )
-OUT_OF_SCOPE = "Sorry, I can only help with Tower B rooms, your own bookings and room maintenance."
+OUT_OF_SCOPE = "Sorry, I can't help with that. I handle Tower B rooms, your own bookings and room maintenance."
 NOTHING_PENDING = "There is no pending proposal to approve."
 
 _POLICY = re.compile(
@@ -18,6 +18,11 @@ _NO = re.compile(r"(?i)(?:no(?:\s*[, ]\s*(?:thanks|do not proceed|don't save tha
 
 def is_direct_policy(text):
     return not re.search(r"[,;]|\band\b", text, re.I) and _POLICY.fullmatch(text.strip()) is not None
+
+
+def is_bulk_change(text):
+    return re.search(r"\b(?:cancel|delete|remove)\s+(?:(?:all|every)\s+(?:the\s+)?)(?:room\s+)?(?:bookings?|reservations?)\b",
+                     text, re.I) is not None
 
 
 def approval(text):
