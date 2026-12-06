@@ -101,3 +101,36 @@ def test_integrated_lost_reply_reconciles_and_stores_one_event(tmp_path):
         assert any(e["event"] == "write_recovery" and e["data"]["event"] == "RESPONSE_LOST_AFTER_COMMIT"
                    for e in read_log(logger.path))
         svc.close()
+
+
+def test_streamlit_uses_integrated_service_and_cancel_opens_proposal(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    home = Path(__file__).resolve().parents[1]
+    office = tmp_path / "app-office.db"
+    monkeypatch.setenv("SERVICEMATE_DB", str(office))
+    monkeypatch.setenv("SERVICEMATE_MEMORY_DB", str(tmp_path / "app-memory.db"))
+    monkeypatch.setenv("SERVICEMATE_PROVIDER", "mock")
+    monkeypatch.setenv("SERVICEMATE_SAMPLE_REPLIES", "false")
+    monkeypatch.chdir(home)
+    with frozen_clock(TODAY.isoformat()):
+        ui = AppTest.from_file(str(home / "app.py"), default_timeout=30).run()
+        assert not ui.exception
+        ui.date_input[0].set_value(TODAY)
+        next(item for item in ui.sidebar.button if "New visit" in item.label).click().run()
+        ui.chat_input[0].set_value(BOOKING).run()
+        assert not ui.exception
+        assert bookings(office) == 200
+        next(item for item in ui.button if "Yes" in item.label).click().run()
+        assert not ui.exception
+        assert bookings(office) == 201
+        with connect(office) as conn:
+            booking_id = conn.execute("SELECT booking_id FROM bookings WHERE length(booking_id) > 10").fetchone()[0]
+        ui.button(key=f"cancel_{booking_id}").click().run()
+        assert not ui.exception
+        with connect(office) as conn:
+            assert conn.execute("SELECT status FROM bookings WHERE booking_id=?", (booking_id,)).fetchone()[0] == "CONFIRMED"
+        next(item for item in ui.button if "Yes" in item.label).click().run()
+        assert not ui.exception
+        with connect(office) as conn:
+            assert conn.execute("SELECT status FROM bookings WHERE booking_id=?", (booking_id,)).fetchone()[0] == "CANCELLED"

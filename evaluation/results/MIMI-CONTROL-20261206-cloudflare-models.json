@@ -1,0 +1,192 @@
+{
+  "summary": {
+    "run_id": "MIMI-CONTROL-20261206-cloudflare-models",
+    "adapter": "servicemate-conversation",
+    "failure_mode": "scripted",
+    "cases": 3,
+    "pass": 3,
+    "fail": 0,
+    "skipped": 0
+  },
+  "log": "C:\\Users\\nayal\\Desktop\\Sem 3\\New folder\\Conversational AI\\assignment\\servicemate-chat-assistant\\logs\\MIMI-CONTROL-20261206-cloudflare-models.jsonl",
+  "results": [
+    {
+      "case_id": "TC02",
+      "category": "missing_details",
+      "title": "Time given, headcount missing",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "turn0_no_write",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "check": "turn0_ask_for",
+          "passed": true,
+          "expected": [
+            "capacity"
+          ],
+          "actual": [
+            "capacity"
+          ]
+        },
+        {
+          "check": "turn0_intent",
+          "passed": true,
+          "expected": "book_room",
+          "actual": "book_room"
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new tickets",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 untouched",
+          "expected": "CONFIRMED",
+          "actual": "CONFIRMED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "Could you tell me how many people will attend?",
+      "duration_ms": 1205.21
+    },
+    {
+      "case_id": "TC06",
+      "category": "multi_ask",
+      "title": "Book a room and report a fault in one message",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "turn0_no_write",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "check": "turn0_asks_confirmation",
+          "passed": true
+        },
+        {
+          "check": "turn0_intents",
+          "passed": true,
+          "expected": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ],
+          "actual": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ]
+        },
+        {
+          "check": "turn1_tool_calls",
+          "passed": true,
+          "expected": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ],
+          "actual": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ]
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Hampi 2026-12-18 10:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new tickets",
+          "expected": 4,
+          "actual": 4,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "- Book Hampi on 2026-12-18 at 10:00 IST for 1 h for 15 people\n- Raise a ticket for Kaveri about VC camera keeps going black.\nDo you confirm all these actions? Say yes or no. | Booked Hampi. Booking ID: BK-d2551b0e087a4407997052711d86ae5a.\n\nTicket created. Ticket ID: MT-16a7d290dad8463c9e6ba6b422b84984.",
+      "duration_ms": 22966.74
+    },
+    {
+      "case_id": "TC12",
+      "category": "multi_step",
+      "title": "Find a free room then book it",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "turn0_tool_calls",
+          "passed": true,
+          "expected": [
+            "check_availability"
+          ],
+          "actual": [
+            "check_availability"
+          ]
+        },
+        {
+          "check": "turn0_asks_confirmation",
+          "passed": true
+        },
+        {
+          "check": "turn1_tool_calls",
+          "passed": true,
+          "expected": [
+            "book_room"
+          ],
+          "actual": [
+            "book_room"
+          ]
+        },
+        {
+          "check": "turn1_claim_matches",
+          "passed": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new booking rows created",
+          "expected": 201,
+          "actual": 201,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "- Book Kaveri on 2026-12-15 at 15:00 IST for 2 h for 8 people\nDo you confirm this action? Say yes or no. | Booked Kaveri. Booking ID: BK-3c6cb053d37b42c38fb1df5b9a9b7f0d.",
+      "duration_ms": 1351.86
+    }
+  ]
+}

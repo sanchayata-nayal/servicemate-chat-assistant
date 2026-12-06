@@ -1,0 +1,236 @@
+{
+  "summary": {
+    "run_id": "MIMI-20261206-cloudflare-models",
+    "adapter": "servicemate-conversation",
+    "failure_mode": "scripted",
+    "cases": 3,
+    "pass": 1,
+    "fail": 2,
+    "skipped": 0
+  },
+  "log": "C:\\Users\\nayal\\Desktop\\Sem 3\\New folder\\Conversational AI\\assignment\\servicemate-chat-assistant\\logs\\MIMI-20261206-cloudflare-models.jsonl",
+  "results": [
+    {
+      "case_id": "TC02",
+      "category": "missing_details",
+      "title": "Time given, headcount missing",
+      "status": "FAIL",
+      "checks": [
+        {
+          "check": "turn0_no_write",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "check": "turn0_ask_for",
+          "passed": false,
+          "expected": [
+            "capacity"
+          ],
+          "actual": []
+        },
+        {
+          "check": "turn0_intent",
+          "passed": false,
+          "expected": "book_room",
+          "actual": "check_availability"
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new tickets",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 untouched",
+          "expected": "CONFIRMED",
+          "actual": "CONFIRMED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [
+        {
+          "check": "turn0_ask_for",
+          "passed": false,
+          "expected": [
+            "capacity"
+          ],
+          "actual": []
+        },
+        {
+          "check": "turn0_intent",
+          "passed": false,
+          "expected": "book_room",
+          "actual": "check_availability"
+        }
+      ],
+      "reply": "Available for 1 h at 15:00 IST: Narmada, Bhadra, Nilgiri, Sharavathi, Kaveri, Sahyadri, Krishna, Hampi.",
+      "duration_ms": 2206.03
+    },
+    {
+      "case_id": "TC06",
+      "category": "multi_ask",
+      "title": "Book a room and report a fault in one message",
+      "status": "FAIL",
+      "checks": [
+        {
+          "check": "turn0_no_write",
+          "passed": true,
+          "actual": []
+        },
+        {
+          "check": "turn0_asks_confirmation",
+          "passed": false
+        },
+        {
+          "check": "turn0_intents",
+          "passed": false,
+          "expected": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ],
+          "actual": []
+        },
+        {
+          "check": "turn1_tool_calls",
+          "passed": false,
+          "expected": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ],
+          "actual": []
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Hampi 2026-12-18 10:00",
+          "expected": 1,
+          "actual": 0,
+          "passed": false
+        },
+        {
+          "check": "db",
+          "desc": "1 new tickets",
+          "expected": 4,
+          "actual": 3,
+          "passed": false
+        }
+      ],
+      "failed_checks": [
+        {
+          "check": "turn0_asks_confirmation",
+          "passed": false
+        },
+        {
+          "check": "turn0_intents",
+          "passed": false,
+          "expected": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ],
+          "actual": []
+        },
+        {
+          "check": "turn1_tool_calls",
+          "passed": false,
+          "expected": [
+            "book_room",
+            "raise_maintenance_ticket"
+          ],
+          "actual": []
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Hampi 2026-12-18 10:00",
+          "expected": 1,
+          "actual": 0,
+          "passed": false
+        },
+        {
+          "check": "db",
+          "desc": "1 new tickets",
+          "expected": 4,
+          "actual": 3,
+          "passed": false
+        }
+      ],
+      "reply": "I couldn't understand that request. Could you rephrase it? | There is no pending proposal to approve.",
+      "duration_ms": 6199.72
+    },
+    {
+      "case_id": "TC12",
+      "category": "multi_step",
+      "title": "Find a free room then book it",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "turn0_tool_calls",
+          "passed": true,
+          "expected": [
+            "check_availability"
+          ],
+          "actual": [
+            "check_availability"
+          ]
+        },
+        {
+          "check": "turn0_asks_confirmation",
+          "passed": true
+        },
+        {
+          "check": "turn1_tool_calls",
+          "passed": true,
+          "expected": [
+            "book_room"
+          ],
+          "actual": [
+            "book_room"
+          ]
+        },
+        {
+          "check": "turn1_claim_matches",
+          "passed": true,
+          "expected": true,
+          "actual": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new booking rows created",
+          "expected": 201,
+          "actual": 201,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "- Book Kaveri on 2026-12-15 at 15:00 IST for 2 h for 8 people\nDo you confirm this action? Say yes or no. | Booked Kaveri. Booking ID: BK-58af5a8cfeb54c84bb385e0b4397915f.",
+      "duration_ms": 2659.67
+    }
+  ]
+}
