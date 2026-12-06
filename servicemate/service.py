@@ -30,6 +30,7 @@ class TurnResult:
     tool_calls: list[dict] = field(default_factory=list)
     parsed: dict = field(default_factory=dict)
     pending_memory_consent: bool = False
+    tool_activity: list[dict] = field(default_factory=list)
 
 
 class ConversationService:
@@ -77,11 +78,13 @@ class ConversationService:
                               "guided_action": guided_action}
                 self.graph.invoke(inputs, cfg)
                 state = self.graph.get_state(cfg).values
+                reply = state["messages"][-1]
                 result = TurnResult(
-                    state["messages"][-1]["content"], self.pending_proposal(employee_id, conversation_id),
+                    reply["content"], self.pending_proposal(employee_id, conversation_id),
                     state.get("last_booking_id"), state.get("workflow", {}).get("calls", []),
                     state.get("parsed", {}),
                     bool(state.get("pending_memory")),
+                    tool_activity=reply.get("tool_activity", []),
                 )
                 if state.get("erase_checkpoints"):
                     for active in list_conversations(self.memory_db, employee_id):

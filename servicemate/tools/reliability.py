@@ -184,7 +184,8 @@ class ReliabilityController:
         injector=None,
         state=None,
         base_delay=0.15,
-        sleep_fn=time.sleep
+        sleep_fn=time.sleep,
+        on_event=None,
     ):
 
         if base_delay < 0:
@@ -208,6 +209,7 @@ class ReliabilityController:
         self.base_delay = base_delay
 
         self.sleep_fn = sleep_fn
+        self.on_event = on_event
 
     def log_event(
         self,
@@ -258,6 +260,8 @@ class ReliabilityController:
         }
 
         self.state.trace.append(record)
+        if self.on_event is not None:
+            self.on_event(record.copy())
 
     def execute(
         self,

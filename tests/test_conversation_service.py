@@ -9,6 +9,7 @@ from servicemate.database.connection import connect
 from servicemate.desk_access import employee_for_identity
 from servicemate.desk_records import own_bookings
 from servicemate.event_log import EventLogger, read_log
+from servicemate.memory.checkpoints import list_conversations
 from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import BookingInput, SessionContext
 from servicemate.service import ConversationService
@@ -211,12 +212,65 @@ def test_guided_booking_rejects_an_old_room_search_and_brings_one_match_to_revie
     svc.close()
 
 
+def test_streamlit_tool_activity_shows_recovery_and_cutoff_only_in_demo(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    home = Path(__file__).resolve().parents[1]
+    office = tmp_path / "demo-office.db"
+    monkeypatch.setenv("SERVICEMATE_DB", str(office))
+    monkeypatch.setenv("SERVICEMATE_MEMORY_DB", str(tmp_path / "demo-memory.db"))
+    monkeypatch.setenv("SERVICEMATE_PROVIDER", "mock")
+    monkeypatch.setenv("SERVICEMATE_SAMPLE_REPLIES", "false")
+    monkeypatch.chdir(home)
+
+    def activity_text():
+        return "\n".join(element.value for element in ui.markdown)
+
+    def set_mode(mode):
+        ui.radio(key="office_failure_mode").set_value(mode).run()
+
+    with frozen_clock(TODAY.isoformat()):
+        ui = AppTest.from_file(str(home / "app.py"), default_timeout=30).run()
+        ui.button(key="demo_sso").click().run()
+        ui.button(key="sign_in_EMP101").click().run()
+        ui.date_input[0].set_value(TODAY)
+        ui.toggle(key="animate_replies").set_value(False)
+        assert ui.radio(key="office_failure_mode").value == "Fails once, then recovers"
+        ui.chat_input[0].set_value(BOOKING).run()
+        assert not ui.exception
+        assert "Simulated failure" in activity_text()
+        assert "Attempt 1 · Temporary failure" in activity_text()
+        assert "Retrying after 150 ms" in activity_text()
+        assert "Attempt 2 · Succeeded" in activity_text()
+        assert bookings(office) == 200
+        ui.button(key="confirm_action").click().run()
+        assert bookings(office) == 201
+        assert "Attempt 2 · Succeeded" in activity_text()
+        assert activity_text().count("Simulated failure") == 1
+        assert not any("V04 demo" in item.value for item in ui.info)
+
+        set_mode("Normal")
+        assert "Simulated failure" not in activity_text()
+        set_mode("Down (3 failures)")
+        ui.button(key="new_chat").click().run()
+        ui.chat_input[0].set_value(BOOKING).run()
+        assert not ui.exception
+        for attempt in range(1, 4):
+            assert f"Attempt {attempt} · Temporary failure" in activity_text()
+        assert "Retrying after 300 ms" in activity_text()
+        assert "Retries stopped after 3 failures · Circuit opened" in activity_text()
+        assert "Succeeded" not in activity_text()
+        assert not any(button.key == "confirm_action" for button in ui.button)
+        assert bookings(office) == 201
+
+
 def test_streamlit_history_and_new_chat_are_scoped_to_the_signed_in_profile(tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
 
     home = Path(__file__).resolve().parents[1]
+    memory = tmp_path / "history-memory.db"
     monkeypatch.setenv("SERVICEMATE_DB", str(tmp_path / "history-office.db"))
-    monkeypatch.setenv("SERVICEMATE_MEMORY_DB", str(tmp_path / "history-memory.db"))
+    monkeypatch.setenv("SERVICEMATE_MEMORY_DB", str(memory))
     monkeypatch.setenv("SERVICEMATE_PROVIDER", "mock")
     monkeypatch.setenv("SERVICEMATE_SAMPLE_REPLIES", "false")
     monkeypatch.chdir(home)
@@ -243,7 +297,23 @@ def test_streamlit_history_and_new_chat_are_scoped_to_the_signed_in_profile(tmp_
     ui.button(key="sign_in_EMP102").click().run()
     ui.text_input(key="history_query").set_value("facilities desk").run()
     assert not any(button.key == f"resume_{conversation}" for button in ui.button)
+    assert not any(button.key == f"history_delete_{conversation}" for button in ui.button)
     assert any("No conversations match" in message.value for message in ui.caption)
+
+    ui.button(key="sign_out").click().run()
+    ui.button(key="demo_sso").click().run()
+    ui.button(key="sign_in_EMP101").click().run()
+    ui.button(key=f"resume_{conversation}").click().run()
+    ui.button(key=f"history_delete_{conversation}").click().run()
+    ui.button(key="keep_history_chat").click().run()
+    assert ui.session_state["conversation_id"] == conversation
+    assert conversation in list_conversations(memory, "EMP101")
+
+    ui.button(key=f"history_delete_{conversation}").click().run()
+    ui.button(key="confirm_delete_chat").click().run()
+    assert "conversation_id" not in ui.session_state
+    assert conversation not in list_conversations(memory, "EMP101")
+    assert not ui.chat_message
     assert not ui.exception
 
 

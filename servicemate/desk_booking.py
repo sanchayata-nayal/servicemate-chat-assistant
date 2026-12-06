@@ -8,7 +8,8 @@ from servicemate.desk_records import display_date, display_time
 from servicemate.desk_widgets import card_button
 from servicemate.office_policy import OFFICE_CLOSE, OFFICE_OPEN, SLOT_MINUTES, next_booking_day, slot_problem
 
-STEP_COUNT = 5
+FIELDS = ("booking_date", "start_time", "minutes", "capacity", "equipment")
+STEP_COUNT = len(FIELDS)
 
 
 def _minutes(value):
@@ -21,27 +22,27 @@ def _start_times():
         yield f"{minute // 60:02d}:{minute % 60:02d}"
 
 
-def _step_field(step, fields, today, equipment_choices):
+def _step_field(step, fields, today, equipment_choices, key):
     if step == 0:
         default = date.fromisoformat(fields.get("booking_date", next_booking_day(today).isoformat()))
-        return "booking_date", st.date_input("What day do you need the room?", value=max(default, today),
-                                             min_value=today, format="DD/MM/YYYY", required=True)
+        return st.date_input("What day do you need the room?", value=max(default, today),
+                             min_value=today, format="DD/MM/YYYY", required=True, key=key)
     if step == 1:
         starts = list(_start_times())
         default = starts.index(fields.get("start_time", "10:00"))
-        return "start_time", st.selectbox("What time should it start? (IST)", starts, index=default,
-                                          format_func=display_time)
+        return st.selectbox("What time should it start? (IST)", starts, index=default,
+                            format_func=display_time, key=key)
     if step == 2:
         minutes_left = _minutes(OFFICE_CLOSE) - _minutes(fields["start_time"])
         durations = list(range(SLOT_MINUTES, min(240, minutes_left) + 1, SLOT_MINUTES))
         default = durations.index(min(fields.get("minutes", 60), durations[-1]))
-        return "minutes", st.selectbox("How long do you need the room?", durations, index=default,
-                                       format_func=lambda minutes: f"{minutes} minutes")
+        return st.selectbox("How long do you need the room?", durations, index=default,
+                            format_func=lambda minutes: f"{minutes} minutes", key=key)
     if step == 3:
-        return "capacity", st.number_input("How many people will attend?", min_value=1, max_value=50,
-                                           value=fields.get("capacity", 4))
-    return "equipment", st.multiselect("Do you need any equipment?", equipment_choices,
-                                        default=fields.get("equipment", []), placeholder="Optional")
+        return st.number_input("How many people will attend?", min_value=1, max_value=50,
+                               value=fields.get("capacity", 4), key=key)
+    return st.multiselect("Do you need any equipment?", equipment_choices, key=key,
+                          default=fields.get("equipment", []), placeholder="Optional")
 
 
 def show_booking_wizard(now, session_date, equipment_choices, submit):
@@ -49,40 +50,30 @@ def show_booking_wizard(now, session_date, equipment_choices, submit):
     step, fields = state["step"], dict(state["fields"])
     last = step == STEP_COUNT - 1
     today = max(now.date(), session_date)
-    with st.container(key="booking_wizard_panel", gap="xsmall"):
-        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", gap="xsmall"):
-            st.caption(f"Book a room · Step {step + 1} of {STEP_COUNT}")
-            if st.button("Close", key="close_booking_wizard", icon=":material/close:", type="tertiary"):
-                st.session_state.pop("booking_wizard", None)
-                st.rerun()
-        with st.form(f"booking_question_{step}", border=False):
-            key, value = _step_field(step, fields, today, equipment_choices)
-            with st.container(horizontal=True, horizontal_alignment="right", gap="xsmall"):
-                back = step > 0 and st.form_submit_button("Back", type="tertiary")
-                go = st.form_submit_button("Find rooms" if last else "Continue", type="secondary",
-                                           icon=":material/search:" if last else ":material/arrow_forward:")
+    field = FIELDS[step]
+    key = f"booking_question_{field}"
 
-        if back:
-            st.session_state["booking_wizard"] = {"step": step - 1, "fields": fields}
-            st.rerun()
-        if not go:
-            return
+    def back():
+        st.session_state["booking_wizard"] = {"step": step - 1, "fields": fields}
+
+    def advance():
+        value = st.session_state[key]
         if step == 0:
-            if value is None or value < today or value.weekday() >= 5:
-                st.error("Choose a weekday from today onwards.")
+            if value is None or value < max(datetime.now(now.tzinfo).date(), session_date) or value.weekday() >= 5:
+                state["error"] = "Choose a weekday from today onwards."
                 return
             value = value.isoformat()
-        fields[key] = value
+        fields[field] = value
         if not last:
             st.session_state["booking_wizard"] = {"step": step + 1, "fields": fields}
-            st.rerun()
+            return
 
         duration = fields.pop("minutes")
         start = datetime.combine(date.fromisoformat(fields["booking_date"]), time.fromisoformat(fields["start_time"]))
         end = start + timedelta(minutes=duration)
         problem = slot_problem(start.date(), start.time(), end.time())
-        if problem or start <= now.replace(tzinfo=None):
-            st.error(problem or "Go back and choose a start time in the future.")
+        if problem or start <= datetime.now(now.tzinfo).replace(tzinfo=None):
+            state["error"] = problem or "Go back and choose a start time in the future."
             return
         fields["duration_hours"] = duration / 60
         st.session_state.pop("booking_wizard", None)
@@ -92,7 +83,23 @@ def show_booking_wizard(now, session_date, equipment_choices, submit):
         )
         if fields["equipment"]:
             summary += f" I need {', '.join(fields['equipment'])}."
-        submit(summary, action={"kind": "find_rooms", "slot": fields})
+        submit(summary, action={"kind": "find_rooms", "slot": fields}, rerun=False)
+
+    with st.container(key="booking_wizard_panel", gap="xsmall"):
+        with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", gap="xsmall"):
+            st.caption(f"Book a room · Step {step + 1} of {STEP_COUNT}")
+            st.button("Close", key="close_booking_wizard", icon=":material/close:", type="tertiary",
+                      on_click=st.session_state.pop, args=("booking_wizard", None))
+        with st.form("booking_questions", border=False):
+            with st.container(key="booking_wizard_field"):
+                _step_field(step, fields, today, equipment_choices, key)
+            with st.container(key="booking_wizard_actions", horizontal=True, horizontal_alignment="right",
+                              gap="xsmall"):
+                st.form_submit_button("Find rooms" if last else "Continue", type="secondary", on_click=advance,
+                                      icon=":material/search:" if last else ":material/arrow_forward:")
+                st.form_submit_button("Back", type="tertiary", disabled=step == 0, on_click=back)
+        if error := state.get("error"):
+            st.error(error)
 
 
 def show_room_choices(search, submit):

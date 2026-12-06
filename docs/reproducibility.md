@@ -85,7 +85,7 @@ The experiment records a small paired hosted workload. The five prompt cases are
 
 1. Explain why a room choice is deterministic in the tool layer and how a changed constraint can steer the ReAct search.
 2. Show the exact proposal before writing, resume it after restart, then show the completed row and ID.
-3. Show the V04 cutoff and a second case where retries recover. Mark these as office-tool faults in the report.
+3. Use **Book a room → Find rooms** in a new chat. The default **Fails once, then recovers** preset makes the first office-tool attempt fail in that chat. Show the retry status as it happens, then expand **Tool activity** for the recorded attempts. In **My account → Settings → Office system**, choose **Down (3 failures)** and repeat in a new chat to show the cutoff. Mark these as simulated office-tool faults in the report.
 4. In Prayogshala rerun confirmation, recovery and memory after restart. Save the terminal or app captures with the revision and run ID.
 5. Link your commits, the comparison you ran and the review you gave. Include what the AI coding assistant contributed and what you verified. For the Microsoft Stream segment, demonstrate one decision and one problem you solved with the team.
 6. Coordinate report assembly and check the current LMS cutoff. Verify the final assignment-1 tag, faculty access, report, video link and final ZIP after the team approves the submission revision.

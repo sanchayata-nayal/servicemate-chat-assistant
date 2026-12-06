@@ -1,4 +1,5 @@
 """Run office operations and keep V04 state serializable across checkpoints."""
+from collections.abc import Callable
 from dataclasses import dataclass
 from hashlib import sha256
 from time import perf_counter, sleep
@@ -18,6 +19,8 @@ class FaultPolicy:
     targets: frozenset[str] = frozenset()
     wait: bool = True
     lose_booking_reply: bool = False
+    record_activity: bool = False
+    on_event: Callable[[dict], None] | None = None
 
 
 class ToolRunner:
@@ -42,6 +45,14 @@ class ToolRunner:
         result["calls"] = self.calls
         return result
 
+    def activity(self):
+        if not self.policy.record_activity or not any(
+            event["event"] in {"RETRY_WAIT", "CIRCUIT_OPENED", "BLOCKED"} for event in self.workflow.trace
+        ):
+            return []
+        fields = ("tool_name", "event", "attempt", "status", "injected", "delay_seconds", "consecutive_failures")
+        return [{key: event[key] for key in fields} for event in self.workflow.trace]
+
     def call(self, name, operation, *, action_id=None, recovery=None):
         policy = self.policy
         eligible = not policy.targets or name in policy.targets
@@ -61,6 +72,7 @@ class ToolRunner:
         trace_start = len(self.workflow.trace)
         controller = ReliabilityController(
             injector=injector, state=self.workflow, sleep_fn=sleep if policy.wait else lambda _: None,
+            on_event=policy.on_event,
         )
         if recovery:
             request, session, payload_hash, db_path = recovery

@@ -58,8 +58,11 @@ def _with_message(state, role, content):
     return [*state.get("messages", []), {"role": role, "content": content}]
 
 
-def _reply(state, text, **updates):
-    return {"messages": _with_message(state, "assistant", text), **updates}
+def _reply(state, text, *, tool_activity=None, **updates):
+    messages = _with_message(state, "assistant", text)
+    if tool_activity:
+        messages[-1]["tool_activity"] = tool_activity
+    return {"messages": messages, **updates}
 
 
 def _merge_requests(previous, current):
@@ -93,7 +96,7 @@ def build_graph(service):
             base = {"workflow": ctx.tools.snapshot(), "parsed": {}, "proposals": [], "next_node": "end",
                     "pending_memory": [], "guided_action": None, "room_search": None,
                     "erase_checkpoints": ctx.erase_checkpoints}
-            return _reply(current, message, **{**base, **changes})
+            return _reply(current, message, tool_activity=ctx.tools.activity(), **{**base, **changes})
 
         if action := current.get("guided_action"):
             ctx.event("understand", route="guided_booking")
@@ -208,6 +211,7 @@ def build_graph(service):
         return _reply(
             state, "\n\n".join(messages), proposals=[retry_proposal] if retry_proposal else [],
             parsed={}, workflow=ctx.tools.snapshot(), last_room=last_room, last_booking_id=booking_id,
+            tool_activity=ctx.tools.activity(),
             next_node="confirm" if retry_proposal else "end",
         )
 

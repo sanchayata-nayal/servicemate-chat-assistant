@@ -169,10 +169,6 @@
     --desk-panel-height: max(15rem, calc(100dvh - 7rem));
 }
 
-[data-testid="stMainBlockContainer"]:has(.st-key-demo_mode_banner) .st-key-desk_chat_layout {
-    --desk-panel-height: max(15rem, calc(100dvh - 11.2rem));
-}
-
 .st-key-assistant_panel,
 .st-key-history_panel {
     flex: none !important;
@@ -343,8 +339,8 @@
     color: #564296;
 }
 
-:is(.st-key-demo_account_picker, .st-key-history_list) button > div,
-:is(.st-key-demo_account_picker, .st-key-history_list) button > div > span {
+:is(.st-key-demo_account_picker, .st-key-history_list [class*="st-key-resume_"]) button > div,
+:is(.st-key-demo_account_picker, .st-key-history_list [class*="st-key-resume_"]) button > div > span {
     width: 100%;
     min-width: 0;
     justify-content: flex-start;
@@ -387,7 +383,20 @@
     padding-right: .18rem;
 }
 
-.st-key-history_list button {
+.st-key-history_list [class*="st-key-history_row_"] {
+    flex-wrap: nowrap;
+}
+
+.st-key-history_list [class*="st-key-history_row_"] > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.st-key-history_list [class*="st-key-history_row_"] > :last-child {
+    flex: none;
+}
+
+.st-key-history_list [class*="st-key-resume_"] button {
     justify-content: flex-start;
     text-align: left;
     min-height: 3.4rem;
@@ -398,13 +407,13 @@
     color: #322846;
 }
 
-.st-key-history_list button:is(:hover, :focus-visible, [kind="primary"]) {
+.st-key-history_list [class*="st-key-resume_"] button:is(:hover, :focus-visible, [kind="primary"]) {
     background: var(--history-hover);
     border-color: #bdabda;
     color: #322846;
 }
 
-.st-key-history_list button strong {
+.st-key-history_list [class*="st-key-resume_"] button strong {
     display: block;
     min-width: 0;
     overflow: hidden;
@@ -414,22 +423,35 @@
     font-weight: 625;
 }
 
-.st-key-history_list button em {
+.st-key-history_list [class*="st-key-resume_"] button em {
     display: block;
     font-style: normal;
     font-size: .75rem;
     color: #645673;
 }
 
-.st-key-history_list button br {
+.st-key-history_list [class*="st-key-resume_"] button br {
     display: none;
 }
 
-.st-key-history_list button [data-testid="stMarkdownContainer"] {
+.st-key-history_list [class*="st-key-resume_"] button [data-testid="stMarkdownContainer"] {
     flex: 1;
     width: 100%;
     min-width: 0;
     text-align: left;
+}
+
+.st-key-history_list [class*="st-key-history_delete_"] button {
+    position: relative;
+    width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    color: #6c5c7a;
+}
+
+.st-key-history_list [class*="st-key-history_delete_"] button:is(:hover, :focus-visible) {
+    color: #96374d;
+    background: #f3e6ee;
 }
 
 .st-key-booking_wizard_panel {
@@ -439,6 +461,14 @@
 
 .st-key-booking_wizard_panel [data-testid="stForm"] {
     gap: .5rem;
+}
+
+.st-key-booking_wizard_field {
+    min-height: 4.65rem;
+}
+
+.st-key-booking_wizard_actions > :first-child {
+    order: 1;
 }
 
 .st-key-records_panel [class*="st-key-booking_card_"],
@@ -504,7 +534,8 @@
     border-color: #e1d8ef;
 }
 
-.st-key-toggle_booking_search button [data-testid="stMarkdownContainer"] {
+:is(.st-key-toggle_booking_search, .st-key-history_list [class*="st-key-history_delete_"])
+    button [data-testid="stMarkdownContainer"] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -542,12 +573,8 @@
     to { transform: rotate(1turn); }
 }
 
-.desk-welcome,
 .st-key-desk_signin,
-.st-key-booking_wizard_panel,
-.st-key-history_panel,
 .st-key-approval_panel,
-.st-key-records_panel,
 .st-key-memory_panel,
 [role="dialog"] {
     animation: desk-enter .24s ease-out both;
@@ -565,6 +592,20 @@
 @keyframes desk-enter {
     from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }
+}
+
+.st-key-desk_chat_layout,
+.st-key-records_panel {
+    animation: desk-view-enter .16s ease-out both;
+}
+
+@keyframes desk-view-enter {
+    from { opacity: .78; }
+    to { opacity: 1; }
+}
+
+:is(.st-key-desk_chat_layout, .st-key-records_panel) [data-stale="true"] {
+    opacity: 1;
 }
 
 .st-key-desk_transcript [data-testid="stChatMessage"] {
@@ -597,6 +638,25 @@
     border-radius: 1rem;
 }
 
+.st-key-desk_transcript [class*="st-key-tool_activity_"] details {
+    border: 1px solid #e4daef;
+    border-radius: .8rem;
+    background: #faf7ff;
+}
+
+.st-key-desk_transcript [class*="st-key-tool_activity_"] [data-testid="stExpanderDetails"] {
+    color: #473c5c;
+    font-size: .9rem;
+}
+
+.st-key-desk_transcript:has(.st-key-room_results)
+    > [class*="st-key-tool_activity_"]:not(:has(~ [class*="st-key-tool_activity_"])) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fff;
+}
+
 .st-key-quick_actions button {
     border-radius: 2rem;
     color: #463d69;
@@ -610,7 +670,16 @@
     min-height: 1.6rem;
 }
 
-.desk-typing > span:not(.desk-typing-label) {
+.desk-reply-status {
+    display: flex;
+    align-items: center;
+    gap: .62rem;
+    min-height: 1.6rem;
+    color: #655579;
+    font-size: .875rem;
+}
+
+.desk-typing > span {
     height: 0.43rem;
     width: 0.43rem;
     border-radius: 50%;
@@ -626,25 +695,15 @@
     animation-delay: 0.3s;
 }
 
-.desk-typing-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-}
-
 @keyframes desk-typing {
     0%, 65%, 100% { opacity: 0.48; transform: translateY(0); }
     32% { opacity: 1; transform: translateY(-0.22rem); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .desk-welcome,
+    .st-key-desk_chat_layout,
     .st-key-desk_signin,
-    .st-key-booking_wizard_panel,
     .st-key-account_menu_open [data-testid="stExpanderDetails"],
-    .st-key-history_panel,
     .st-key-approval_panel,
     .st-key-records_panel,
     .st-key-memory_panel,
@@ -723,10 +782,6 @@
 
     .st-key-desk_chat_layout {
         --desk-panel-height: max(14rem, calc(100dvh - 22.7rem));
-    }
-
-    [data-testid="stMainBlockContainer"]:has(.st-key-demo_mode_banner) .st-key-desk_chat_layout {
-        --desk-panel-height: max(14rem, calc(100dvh - 26.9rem));
     }
 
     .st-key-history_panel {
