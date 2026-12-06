@@ -1,4 +1,8 @@
 """Gemini Developer API adapter using the Google Gen AI SDK."""
+import os
+from threading import Lock
+from time import monotonic, sleep
+
 from google import genai
 from google.genai import errors, types
 
@@ -7,6 +11,8 @@ from servicemate.llm.base import ModelCallError, ModelResponse
 
 class GeminiModel:
     provider = "gemini"
+    quota_lock = Lock()
+    previous_start = 0.0
 
     def __init__(self, config, *, client=None):
         self.model_id = config.model_id
@@ -49,3 +55,11 @@ class GeminiModel:
             output_tokens=usage.candidates_token_count if usage else None,
             reasoning_tokens=usage.thoughts_token_count if usage else None,
         )
+
+    def wait_for_quota(self):
+        interval = float(os.getenv("SERVICEMATE_GEMINI_INTERVAL_SECONDS", "0"))
+        if interval <= 0:
+            return
+        with self.quota_lock:
+            sleep(max(0.0, self.previous_start + interval - monotonic()))
+            type(self).previous_start = monotonic()

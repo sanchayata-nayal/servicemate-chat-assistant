@@ -55,6 +55,8 @@ class LanguageModel(Protocol):
 
 def call_model(model, request, *, logger: EventLogger | None = None,
                case_id=None, session_id=None, purpose="extract"):
+    if hasattr(model, "wait_for_quota"):
+        model.wait_for_quota()
     start = perf_counter()
     response = None
     error = None
