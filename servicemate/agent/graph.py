@@ -12,7 +12,8 @@ from servicemate.agent.memory_flow import apply_defaults, memory_reply, remember
 from servicemate.agent.router import NOTHING_PENDING, OUT_OF_SCOPE, POLICY, approval, is_bulk_change, is_direct_policy
 from servicemate.agent.tool_runner import ToolRunner
 from servicemate.agent.workflows import (
-    SLOT_LABELS, after_booking_conflict, approval_prompt, execute_write, prepare_request, write_reply,
+    SLOT_LABELS, after_booking_conflict, approval_prompt, execute_write, guided_room_request,
+    prepare_request, write_reply,
 )
 from servicemate.schemas.actions import ToolStatus
 from servicemate.schemas.conversation import Request
@@ -30,6 +31,8 @@ class State(TypedDict, total=False):
     last_room: str | None
     last_booking_id: str | None
     pending_memory: list[dict]
+    guided_action: dict | None
+    room_search: dict | None
     erase_checkpoints: bool
     next_node: str
 
@@ -88,8 +91,15 @@ def build_graph(service):
         def reply(message, **changes):
             ctx.event("respond", route=changes.get("next_node", "end"))
             base = {"workflow": ctx.tools.snapshot(), "parsed": {}, "proposals": [], "next_node": "end",
-                    "pending_memory": [], "erase_checkpoints": ctx.erase_checkpoints}
+                    "pending_memory": [], "guided_action": None, "room_search": None,
+                    "erase_checkpoints": ctx.erase_checkpoints}
             return _reply(current, message, **{**base, **changes})
+
+        if action := current.get("guided_action"):
+            ctx.event("understand", route="guided_booking")
+            message, item, search = guided_room_request(ctx, action, current.get("room_search"))
+            return reply(message, requests=[], proposals=[item] if item else [], room_search=search,
+                         next_node="confirm" if item else "end")
 
         memory_turn = memory_reply(service.memory, ctx, text, current.get("pending_memory", []))
         if memory_turn is not None:

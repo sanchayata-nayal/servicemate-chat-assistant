@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, time
 from pathlib import Path
 from uuid import uuid4
 
@@ -6,6 +6,8 @@ import pytest
 from evaluation.clock import frozen_clock
 from servicemate.agent.tool_runner import FaultPolicy
 from servicemate.database.connection import connect
+from servicemate.desk_access import employee_for_identity
+from servicemate.desk_records import own_bookings
 from servicemate.event_log import EventLogger, read_log
 from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import BookingInput, SessionContext
@@ -117,6 +119,9 @@ def test_streamlit_uses_integrated_service_and_cancel_opens_proposal(tmp_path, m
     with frozen_clock(TODAY.isoformat()):
         ui = AppTest.from_file(str(home / "app.py"), default_timeout=30).run()
         assert not ui.exception
+        assert not ui.chat_input
+        ui.button(key="demo_sso").click().run()
+        ui.button(key="sign_in_EMP101").click().run()
         ui.date_input[0].set_value(TODAY)
         ui.toggle(key="animate_replies").set_value(False)
         ui.button(key="new_chat").click().run()
@@ -128,6 +133,8 @@ def test_streamlit_uses_integrated_service_and_cancel_opens_proposal(tmp_path, m
         assert bookings(office) == 201
         with connect(office) as conn:
             booking_id = conn.execute("SELECT booking_id FROM bookings WHERE length(booking_id) > 10").fetchone()[0]
+        ui.session_state["desk_tabs"] = "Bookings & tickets"
+        ui.run()
         ui.button(key=f"cancel_{booking_id}").click().run()
         assert not ui.exception
         assert ui.session_state["desk_tabs"] == "Assistant"
@@ -137,9 +144,14 @@ def test_streamlit_uses_integrated_service_and_cancel_opens_proposal(tmp_path, m
         assert not ui.exception
         with connect(office) as conn:
             assert conn.execute("SELECT status FROM bookings WHERE booking_id=?", (booking_id,)).fetchone()[0] == "CANCELLED"
+        cancelled = own_bookings(office, "EMP101", "Cancelled", TODAY, time(), "")
+        assert booking_id in {row["booking_id"] for row in cancelled}
+        assert booking_id not in {row["booking_id"] for row in own_bookings(
+            office, "EMP102", "Cancelled", TODAY, time(), "",
+        )}
 
 
-def test_streamlit_quick_requests_work_from_a_fresh_visit(tmp_path, monkeypatch):
+def test_streamlit_guided_booking_waits_for_room_selection_and_approval(tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
 
     home = Path(__file__).resolve().parents[1]
@@ -153,19 +165,108 @@ def test_streamlit_quick_requests_work_from_a_fresh_visit(tmp_path, monkeypatch)
     free_date = next_booking_day(max(date.today(), date(2026, 12, 28)))
     ui = AppTest.from_file(str(home / "app.py"), default_timeout=30).run()
     assert not ui.exception
+    ui.button(key="demo_sso").click().run()
+    ui.button(key="sign_in_EMP101").click().run()
     assert ui.chat_input and not ui.chat_message
     ui.toggle(key="animate_replies").set_value(False).run()
 
-    for kind in ("availability", "booking"):
-        ui.button(key=f"quick_{kind}").click().run()
-        next(widget for widget in ui.date_input if widget.label == "Date").set_value(free_date)
-        next(button for button in ui.button if button.label == "Send request").click().run()
+    ui.button(key="quick_booking").click().run()
+    next(widget for widget in ui.date_input if widget.label == "What day do you need the room?").set_value(free_date)
+    for _ in range(4):
+        next(button for button in ui.button if button.label == "Continue").click().run()
         assert not ui.exception
         assert bookings(office) == 200
-        if kind == "availability":
-            assert "Available for" in ui.chat_message[-1].markdown[0].value
+        assert not ui.chat_message
+
+    next(button for button in ui.button if button.label == "Find rooms").click().run()
+    assert not ui.exception and bookings(office) == 200
+    options = [button for button in ui.button if (button.key or "").startswith("choose_room_")]
+    assert len(options) > 1
+    options[0].click().run()
+    assert bookings(office) == 200
 
     assert ui.button(key="confirm_action")
     ui.button(key="confirm_action").click().run()
     assert not ui.exception
     assert bookings(office) == 201
+    assert "BK-" not in ui.chat_message[-1].markdown[0].value
+
+
+def test_guided_booking_rejects_an_old_room_search_and_brings_one_match_to_review(tmp_path):
+    svc = ConversationService(tmp_path / "memory.db", tmp_path / "office.db")
+    with frozen_clock(TODAY.isoformat()):
+        conversation, _ = svc.new_visit("EMP101", TODAY)
+        slot = {"booking_date": "2026-12-29", "start_time": "10:00", "duration_hours": 1, "capacity": 4}
+        svc.handle_turn("EMP101", conversation, "Find rooms", TODAY, guided_action={"kind": "find_rooms", "slot": slot})
+        search = svc.room_search("EMP101", conversation)
+        assert len(search["rooms"]) > 1
+        assert svc.room_search("EMP102", conversation) is None
+        outdated = {"kind": "select_room", "room_name": search["rooms"][0]["room_name"], "search_id": "old"}
+        assert svc.handle_turn("EMP101", conversation, "Choose room", TODAY, guided_action=outdated).pending_proposal is None
+        slot["capacity"] = 20
+        result = svc.handle_turn("EMP101", conversation, "Find rooms for 20", TODAY,
+                                 guided_action={"kind": "find_rooms", "slot": slot})
+        assert result.pending_proposal["room_name"] == "Hampi"
+        assert bookings(svc.office_db) == 200
+    svc.close()
+
+
+def test_streamlit_history_and_new_chat_are_scoped_to_the_signed_in_profile(tmp_path, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    home = Path(__file__).resolve().parents[1]
+    monkeypatch.setenv("SERVICEMATE_DB", str(tmp_path / "history-office.db"))
+    monkeypatch.setenv("SERVICEMATE_MEMORY_DB", str(tmp_path / "history-memory.db"))
+    monkeypatch.setenv("SERVICEMATE_PROVIDER", "mock")
+    monkeypatch.setenv("SERVICEMATE_SAMPLE_REPLIES", "false")
+    monkeypatch.chdir(home)
+
+    ui = AppTest.from_file(str(home / "app.py"), default_timeout=30).run()
+    ui.button(key="demo_sso").click().run()
+    ui.button(key="sign_in_EMP101").click().run()
+    ui.toggle(key="animate_replies").set_value(False)
+    ui.chat_input[0].set_value("When does the facilities desk close?").run()
+    conversation = ui.session_state["conversation_id"]
+    assert ui.chat_message
+    ui.button(key="new_chat").click().run()
+    assert not ui.chat_message
+    assert "conversation_id" not in ui.session_state
+
+    ui.text_input(key="history_query").set_value("facilities desk").run()
+    ui.button(key=f"resume_{conversation}").click().run()
+    assert ui.session_state["conversation_id"] == conversation
+    assert ui.chat_message
+
+    ui.button(key="sign_out").click().run()
+    assert not ui.chat_input
+    ui.button(key="demo_sso").click().run()
+    ui.button(key="sign_in_EMP102").click().run()
+    ui.text_input(key="history_query").set_value("facilities desk").run()
+    assert not any(button.key == f"resume_{conversation}" for button in ui.button)
+    assert any("No conversations match" in message.value for message in ui.info)
+    assert not ui.exception
+
+
+def test_sso_requires_an_active_profile_for_the_exact_unexpired_identity():
+    employees = {"EMP101": {"status": "ACTIVE"}, "EMP102": {"status": "INACTIVE"}}
+    accounts = {"https://issuer.example|user-1": "EMP101", "https://issuer.example|user-2": "EMP102"}
+    trusted = {"iss": "https://issuer.example", "sub": "user-1", "exp": 200}
+    assert employee_for_identity(trusted, accounts, employees, now=100) == "EMP101"
+    assert employee_for_identity(trusted, accounts, employees, now=200) is None
+    assert employee_for_identity({**trusted, "iss": "https://other.example"}, accounts, employees, now=100) is None
+    assert employee_for_identity({**trusted, "sub": "user-2"}, accounts, employees, now=100) is None
+
+
+def test_configured_sso_replaces_the_demo_entry_points(tmp_path):
+    from streamlit.testing.v1 import AppTest
+
+    home = Path(__file__).resolve().parents[1]
+    ui = AppTest.from_file(str(home / "app.py"), default_timeout=30)
+    ui.secrets["auth"] = {
+        "redirect_uri": "http://localhost:8501/oauth2callback",
+        "cookie_secret": "placeholder", "client_id": "placeholder", "client_secret": "placeholder",
+        "server_metadata_url": "https://issuer.example/.well-known/openid-configuration",
+    }
+    ui.run()
+    assert not ui.exception and not ui.chat_input
+    assert [button.label for button in ui.button] == ["Continue with company SSO"]

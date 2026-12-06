@@ -292,6 +292,8 @@ def test_a05_streamlit_screen_runs_with_sample_replies(tmp_path, monkeypatch):
     monkeypatch.chdir(ROOT)
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     assert not at.exception
+    at.button(key="demo_sso").click().run()
+    at.button(key="sign_in_EMP101").click().run()
     at.toggle(key="animate_replies").set_value(False)
     at.button(key="new_chat").click().run()
     at.chat_input[0].set_value("When does the facilities desk close?").run()

@@ -13,8 +13,16 @@
     pointer-events: auto;
 }
 
+[data-testid="stLayoutWrapper"]:has(> .st-key-desk_topbar),
 .st-key-desk_topbar {
-    padding: 0.6rem 0 0.95rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f7f7fc;
+}
+
+.st-key-desk_topbar {
+    padding: 0.65rem 0 0.8rem;
     border-bottom: 1px solid #e0e1ee;
 }
 
@@ -91,26 +99,34 @@
 }
 
 .st-key-assistant_panel:has(.desk-welcome) {
-    background: radial-gradient(ellipse at top, #eeeaff 0%, #faf9ff 52%, #fff 85%);
+    background: #fff;
 }
 
 .desk-welcome {
-    margin: 0 auto;
-    max-width: 41rem;
-    padding: clamp(2.25rem, 7vw, 5rem) 0 clamp(1.6rem, 4vw, 2.5rem);
-    text-align: center;
+    align-items: center;
+    background: linear-gradient(104deg, #252144 5%, rgba(40, 32, 72, .94) 32%, rgba(46, 37, 79, .34)),
+                url("app/static/tower-b-office.jpg") 53% 52% / cover;
+    border-radius: 0.95rem;
+    color: #fff;
+    display: flex;
+    min-height: 17.5rem;
+    padding: clamp(1.4rem, 4vw, 2.8rem);
+}
+
+.desk-welcome > div {
+    max-width: 31rem;
 }
 
 .desk-welcome .desk-kicker {
-    color: #59449a;
-    font-size: 0.84rem;
+    color: #e0d6ff;
+    font-size: 0.83rem;
     font-weight: 680;
     margin: 0;
 }
 
 .desk-welcome h1 {
-    color: #242344;
-    font-size: clamp(2.4rem, 6.8vw, 4.15rem);
+    color: #fff;
+    font-size: clamp(2.15rem, 5vw, 3.7rem);
     font-weight: 750;
     letter-spacing: -0.05em;
     line-height: 1.04;
@@ -119,20 +135,129 @@
 }
 
 .desk-welcome p {
-    color: #54546e;
+    color: #f3efff;
     font-size: 1.1rem;
     margin-bottom: 1.15rem;
 }
 
 .desk-hours {
-    display: inline-block;
-    color: #554585;
-    background: #f1edfd;
-    border: 1px solid #e4dcfc;
-    border-radius: 1rem;
-    padding: 0.38rem 0.65rem;
-    font-size: 0.78rem;
-    font-weight: 550;
+    display: grid;
+    width: fit-content;
+    gap: 0.17rem;
+    color: #252144;
+    background: #f6f2ff;
+    border: 1px solid #e4d6ff;
+    border-radius: .75rem;
+    padding: .55rem .8rem;
+    font-size: .83rem;
+}
+
+.desk-hours strong {
+    font-size: 1.15rem;
+}
+
+.st-key-desk_signin {
+    overflow: hidden;
+    width: 100%;
+    min-height: min(41rem, calc(100vh - 2rem));
+    padding: clamp(1.2rem, 4vw, 3.2rem);
+    border-radius: 1.4rem;
+    box-shadow: 0 1.1rem 2.9rem rgba(34, 29, 72, .19);
+    background: linear-gradient(130deg, rgba(24, 19, 48, .74), rgba(27, 20, 57, .06) 73%),
+                url("app/static/tower-b-office.jpg") 57% center / cover;
+}
+
+.signin-wordmark {
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    font-size: .96rem;
+}
+
+.signin-wordmark span {
+    padding: 0 .2rem;
+    color: #c7b7ff;
+}
+
+.st-key-sign_in_panel {
+    max-width: 23rem;
+    /* margin: clamp(4rem, 13vh, 8.5rem) 0 0 auto; */
+    padding: clamp(1.2rem, 4vw, 2.2rem);
+    border-radius: 1.12rem;
+    border: 1px solid rgba(255, 255, 255, .9);
+    background: rgb(255 255 255 / 63%);
+    box-shadow: 0 1.2rem 2.6rem rgba(19, 13, 39, .3);
+}
+
+.st-key-sign_in_panel h1 {
+    padding: 0;
+    font-size: clamp(2.1rem, 3.6vw, 3rem);
+    letter-spacing: -.055em;
+    line-height: 1.04;
+}
+
+.st-key-desk_chat_layout [data-testid="stColumn"]:has(.st-key-desk_chat_history) {
+    order: -1;
+}
+
+.st-key-history_panel {
+    padding: .95rem;
+    border-radius: .95rem;
+    border: 1px solid #e0ddec;
+    background: #f3f0fb;
+}
+
+.st-key-history_panel h3 {
+    font-size: 1.1rem;
+    padding: 0;
+}
+
+.st-key-booking_wizard_panel {
+    background: #f5f1ff;
+    border-color: #ded5f8;
+}
+
+.st-key-records_panel [class*="st-key-booking_card_"],
+.st-key-records_panel [class*="st-key-ticket_card_"],
+.st-key-assistant_panel [class*="st-key-room_option_"] {
+    background: #fff;
+    border-color: #e2ddeb;
+}
+
+.st-key-records_panel,
+.st-key-memory_panel {
+    padding: .65rem .15rem 0;
+}
+
+.st-key-history_panel [class*="st-key-history_"] {
+    background: #fff;
+}
+
+.desk-welcome,
+.st-key-desk_signin,
+.st-key-booking_wizard_panel,
+.st-key-history_panel,
+.st-key-approval_panel,
+.st-key-records_panel,
+.st-key-memory_panel,
+.st-key-chat_user_queued,
+.st-key-desk_transcript [data-testid="stChatMessage"],
+[role="dialog"] {
+    animation: desk-enter .24s ease-out both;
+}
+
+.st-key-desk_tabs button,
+.st-key-desk_controls button,
+.st-key-quick_actions button,
+.st-key-desk_signin button,
+.st-key-history_panel button,
+[role="dialog"] button {
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease;
+}
+
+@keyframes desk-enter {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .st-key-desk_transcript [data-testid="stChatMessage"] {
@@ -208,8 +333,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+    .desk-welcome,
+    .st-key-desk_signin,
+    .st-key-booking_wizard_panel,
+    .st-key-history_panel,
+    .st-key-approval_panel,
+    .st-key-records_panel,
+    .st-key-memory_panel,
+    .st-key-chat_user_queued,
+    .st-key-desk_transcript [data-testid="stChatMessage"],
+    [role="dialog"],
     .desk-typing > span {
-        animation: none;
+        animation-duration: 0s;
     }
 }
 
@@ -228,7 +363,21 @@
     }
 
     .desk-welcome {
-        padding-top: 2.2rem;
+        min-height: 13.5rem;
+        background-position: 65% center;
+    }
+
+    .st-key-desk_signin {
+        min-height: 34rem;
+        background-position: 63% center;
+    }
+
+    .st-key-sign_in_panel {
+        margin: 6.5rem auto 0;
+    }
+
+    .st-key-desk_chat_layout [data-testid="stColumn"]:has(.st-key-desk_chat_history) {
+        order: 0;
     }
 
     .desk-welcome p {

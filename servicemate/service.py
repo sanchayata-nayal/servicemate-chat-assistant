@@ -59,7 +59,7 @@ class ConversationService:
         self.graph = build_graph(self)
 
     def handle_turn(self, employee_id: str, conversation_id: str, text: str,
-                    session_date: date, *, fault_policy=None) -> TurnResult:
+                    session_date: date, *, fault_policy=None, guided_action=None) -> TurnResult:
         cfg = thread_config(employee_id, conversation_id)
         with self.lock:
             original = self.fault_policy
@@ -68,9 +68,13 @@ class ConversationService:
                 self.fault_policy = fault_policy
             try:
                 if pending_interrupt(self.graph, employee_id, conversation_id) is not None:
+                    if guided_action:
+                        return TurnResult("Please review the pending change first.",
+                                          self.pending_proposal(employee_id, conversation_id))
                     inputs = Command(resume={"text": text, "today": session_date.isoformat()})
                 else:
-                    inputs = {"employee": employee_id, "today": session_date.isoformat(), "text": text}
+                    inputs = {"employee": employee_id, "today": session_date.isoformat(), "text": text,
+                              "guided_action": guided_action}
                 self.graph.invoke(inputs, cfg)
                 state = self.graph.get_state(cfg).values
                 result = TurnResult(
@@ -102,6 +106,10 @@ class ConversationService:
     def transcript(self, employee_id, conversation_id):
         state = self.graph.get_state(thread_config(employee_id, conversation_id)).values
         return state.get("messages", [])
+
+    def room_search(self, employee_id, conversation_id):
+        state = self.graph.get_state(thread_config(employee_id, conversation_id)).values
+        return state.get("room_search")
 
     def new_visit(self, employee_id, session_date):
         conversation_id = uuid4().hex

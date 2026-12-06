@@ -81,6 +81,43 @@ def available(context, args):
     return context.tools.call("check_availability", lambda: check_availability(args, context.office_db))
 
 
+def guided_room_request(context, action, previous_search):
+    """Check a typed booking request or prepare the exact room the user selected."""
+    selection = action["kind"] == "select_room"
+    if selection:
+        room = action.get("room_name")
+        if (not previous_search or action.get("search_id") != previous_search["id"]
+                or not any(row["room_name"] == room for row in previous_search["rooms"])):
+            return "Please start a new search before choosing a room.", None, None
+        raw_slot = {**previous_search["slot"], "room_name": room}
+    else:
+        raw_slot = action["slot"] if action["kind"] == "find_rooms" else {}
+
+    try:
+        slot = AvailabilityInput.model_validate(raw_slot).model_dump(mode="json")
+    except ValidationError as exc:
+        details = " ".join(error["msg"].removeprefix("Value error, ") for error in exc.errors())
+        return f"I couldn't use those booking details. {details}", None, None
+
+    context.event("plan", route="room_selection" if selection else "room_search")
+    result = available(context, slot)
+    context.event("observe", outcome=result.status.value)
+    if result.status != ToolStatus.SUCCESS:
+        return error_reply(result), None, None
+    rooms = result.data["rooms"]
+    if not rooms:
+        message = "That room is no longer available. Try another search." if selection else (
+            "No rooms match. Try a different time or fewer equipment requirements."
+        )
+        return message, None, None
+    if len(rooms) == 1:
+        item = proposal("booking", {**slot, "room_name": rooms[0]["room_name"]})
+        return approval_prompt([item]), item, None
+    return "These rooms are available. Choose one to review your booking.", None, {
+        "id": str(uuid4()), "slot": slot, "rooms": rooms,
+    }
+
+
 def _booking_args(request):
     return {
         "room_name": request.room_name,

@@ -14,7 +14,25 @@ $sm = ".\.venv\Scripts\python.exe"
 
 The app starts without API credentials. To call real models, use the names in [.env.example](.env.example) in a local, ignored `.env` and select `--provider gemini` or `--provider cloudflare` in the CLI. The CLI and Streamlit use the same service as the evaluator. An empty office database path is initialized from the supplied CSVs.
 
-In the browser, type in **Assistant** or use **Check availability**, **Book a room**, or **Report a problem**. Review the approval card before making a change. Open **Bookings & tickets** to see the result, download a calendar entry or request cancellation. **History** resumes a saved chat, and **Workspace** contains employee selection, reply animation, and demo settings.
+In the browser, select **Continue with SSO** and choose a fictional profile to try the demo. Type in **Assistant**, use **Book a room** to find and choose a room, or use **Report a problem**. Review the approval card before making a change. Open **Bookings & tickets** to view upcoming, past and cancelled bookings or your tickets. Search and resume conversations from the chat history rail. **My account** contains saved memory, settings and sign-out.
+
+### Optional company SSO
+
+The assignment demo runs with fictional profiles. To connect a company identity provider, install the auth extra with `python -m pip install "streamlit[auth]==1.68.0"`. Register your Streamlit callback URL with your OpenID Connect provider and create a local `.streamlit/secrets.toml`:
+
+```toml
+[auth]
+redirect_uri = "http://localhost:8501/oauth2callback"
+cookie_secret = "<random signing secret>"
+client_id = "<provider client ID>"
+client_secret = "<provider client secret>"
+server_metadata_url = "<provider OpenID discovery URL>"
+
+[employee_identities]
+"<issuer>|<subject>" = "EMP101"
+```
+
+Map each provider’s issued `iss` and `sub` claims to the corresponding employee ID. Restart the server after configuring SSO. SSO mode requires a mapped active employee and disables the fictional profile picker. Keep the secrets file local. [Streamlit authentication guide](https://docs.streamlit.io/develop/concepts/connections/authentication)
 
 ## Team responsibilities and evidence
 
