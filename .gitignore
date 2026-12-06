@@ -14,5 +14,6 @@ __pycache__/
 *.db-shm
 
 exports/
+logs/local/
 
 .vscode/

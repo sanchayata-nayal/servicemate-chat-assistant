@@ -1,0 +1,186 @@
+"""Durable request and approval graph shared by all entry points."""
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from typing import TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import interrupt
+
+from servicemate.agent.extract import extract_turn
+from servicemate.agent.router import NOTHING_PENDING, POLICY, approval, is_direct_policy
+from servicemate.agent.tool_runner import ToolRunner
+from servicemate.agent.workflows import SLOT_LABELS, approval_prompt, execute_write, prepare_request, write_reply
+from servicemate.schemas.actions import ToolStatus
+from servicemate.schemas.conversation import Request
+
+
+class State(TypedDict, total=False):
+    employee: str
+    today: str
+    text: str
+    messages: list[dict]
+    requests: list[dict]
+    proposals: list[dict]
+    workflow: dict
+    parsed: dict
+    last_room: str | None
+    last_booking_id: str | None
+    next_node: str
+
+
+@dataclass
+class Context:
+    employee: str
+    today: date
+    office_db: Path
+    tools: ToolRunner
+
+    def event(self, phase, **data):
+        if self.tools.logger:
+            self.tools.logger.write(
+                "lifecycle", case_id=self.tools.case_id, session_id=self.tools.session_id,
+                phase=phase, data=data,
+            )
+
+
+def _with_message(state, role, content):
+    return [*state.get("messages", []), {"role": role, "content": content}]
+
+
+def _reply(state, text, **updates):
+    return {"messages": _with_message(state, "assistant", text), **updates}
+
+
+def _merge_requests(previous, current):
+    if not previous:
+        return current
+    items = [Request.model_validate(item) for item in previous]
+    target = next((i for i, item in enumerate(items) if item.missing_slots()), 0)
+    if len(current) == 1 and current[0].intent in {"details", items[target].intent}:
+        changes = current[0].model_dump(exclude_unset=True, exclude_none=True, exclude={"intent"})
+        items[target] = Request.model_validate({**items[target].model_dump(), **changes})
+        return items
+    return current
+
+
+def build_graph(service):
+    def context(state):
+        tools = ToolRunner(service.fault_policy, previous=state.get("workflow"), logger=service.logger,
+                           case_id=service.case_id, session_id=service.session_id)
+        return Context(state["employee"], date.fromisoformat(state["today"]), service.office_db, tools)
+
+    def understand(state):
+        current = dict(state)
+        text = current["text"].strip()
+        current["messages"] = _with_message(current, "user", text)
+        if not current.get("requests"):
+            current["workflow"] = {}
+        ctx = context(current)
+
+        def reply(message, **changes):
+            ctx.event("respond", route=changes.get("next_node", "end"))
+            base = {"workflow": ctx.tools.snapshot(), "parsed": {}, "proposals": [], "next_node": "end"}
+            return _reply(current, message, **{**base, **changes})
+
+        if approval(text) is not None:
+            return reply(NOTHING_PENDING)
+        if service.direct_policy and is_direct_policy(text):
+            ctx.event("understand", route="direct_policy")
+            return reply(POLICY, requests=[])
+        turn, error = extract_turn(
+            service.model, text, ctx.today, prompt_version=service.prompt_version,
+            max_output_tokens=service.max_output_tokens, reasoning=service.reasoning,
+            logger=service.logger, case_id=service.case_id, session_id=service.session_id,
+        )
+        if error:
+            ctx.event("understand", outcome=error)
+            return reply("I couldn't understand that request. Could you rephrase it?")
+        requests = _merge_requests(current.get("requests", []), turn.requests)
+        requests = [
+            item.model_copy(update={"room_name": current["last_room"]})
+            if item.intent == "raise_maintenance_ticket" and not item.room_name and current.get("last_room")
+            and "its " in text.lower() else item
+            for item in requests
+        ]
+        missing = sorted({slot for item in requests for slot in item.missing_slots()})
+        intents = [item.intent for item in requests]
+        writes = {"book_room", "cancel_booking", "raise_maintenance_ticket"}
+        primary = next((item for item in intents if item in writes), intents[0])
+        parsed = {"intent": primary, "intents": intents, "missing_slots": missing}
+        ctx.event("understand", intents=intents, missing_slots=missing)
+        if missing:
+            ask = ", ".join(SLOT_LABELS[key] for key in missing)
+            return reply(f"Could you tell me {ask}?", requests=[item.model_dump() for item in requests], parsed=parsed)
+        if any(item.intent == "details" for item in requests):
+            return reply("Which action would you like me to take with those details?", requests=[], parsed=parsed)
+
+        ctx.event("plan", route="fixed" if writes.intersection(intents) else "lookup_or_policy")
+        messages, proposals = [], []
+        for request in requests:
+            message, proposed = prepare_request(ctx, request)
+            if message:
+                messages.append(message)
+            if proposed:
+                proposals.append(proposed)
+        if proposals:
+            messages.append(approval_prompt(proposals))
+        return reply(
+            "\n\n".join(messages), requests=[], proposals=proposals, parsed=parsed,
+            next_node="confirm" if proposals else "end",
+        )
+
+    def confirm(state):
+        items = state["proposals"]
+        answer = interrupt({"proposals": items})
+        text = answer["text"].strip()
+        decision = approval(text)
+        messages = _with_message(state, "user", text)
+        if decision == "yes":
+            return {"messages": messages, "next_node": "execute"}
+        if decision == "no":
+            return _reply({**state, "messages": messages}, "I left everything unchanged.",
+                          proposals=[], workflow={}, parsed={}, next_node="end")
+        if text.lower().strip(".!?") in {
+            "ok, take the alternative", "okay, take the alternative", "take the alternative", "the alternative",
+        }:
+            return _reply(
+                {**state, "messages": messages}, approval_prompt(items), parsed={}, next_node="confirm",
+                workflow={**state["workflow"], "calls": []},
+            )
+        previous = []
+        if len(items) == 1 and items[0]["kind"] == "booking":
+            item = items[0]
+            fields = {key: item[key] for key in Request.model_fields if key in item}
+            previous = [{"intent": "book_room", **fields}]
+        return {"text": text, "today": answer["today"], "proposals": [],
+                "workflow": {}, "parsed": {}, "requests": previous, "next_node": "understand"}
+
+    def execute(state):
+        ctx = context(state)
+        messages, last_room, booking_id = [], state.get("last_room"), None
+        for item in state["proposals"]:
+            ctx.event("act", action=item["kind"], action_id=item["action_id"])
+            result = execute_write(ctx, item)
+            ctx.event("observe", outcome=result.status.value, action_id=item["action_id"])
+            if result.status == ToolStatus.SUCCESS and item["kind"] == "booking":
+                last_room = result.data["room_name"]
+                booking_id = result.data["booking_id"]
+            messages.append(write_reply(item["kind"], result))
+        ctx.event("respond", route="write_result")
+        return _reply(
+            state, "\n\n".join(messages), proposals=[], parsed={}, workflow=ctx.tools.snapshot(),
+            last_room=last_room, last_booking_id=booking_id, next_node="end",
+        )
+
+    graph = StateGraph(State)
+    graph.add_node("understand", understand)
+    graph.add_node("confirm", confirm)
+    graph.add_node("execute", execute)
+    graph.add_edge(START, "understand")
+    graph.add_conditional_edges("understand", lambda s: s["next_node"], {"confirm": "confirm", "end": END})
+    graph.add_conditional_edges("confirm", lambda s: s["next_node"], {
+        "end": END, "confirm": "confirm", "execute": "execute", "understand": "understand",
+    })
+    graph.add_edge("execute", END)
+    return graph.compile(checkpointer=service.saver)

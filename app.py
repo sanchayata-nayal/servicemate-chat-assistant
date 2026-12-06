@@ -2,10 +2,8 @@
 
     streamlit run app.py
 
-Uses the shared conversation service when ``servicemate.service.handle_turn``
-exists (the agent service); otherwise falls back to the offline sample-reply service
-in ``servicemate/memory/demo_service.py``. Both store conversations in the same
-SQLite checkpoint and employee memory.
+Uses the shared conversation service. Set SERVICEMATE_SAMPLE_REPLIES=true
+to run the standalone memory demonstration.
 
 Screen layout:
 
@@ -24,13 +22,16 @@ from __future__ import annotations
 import csv
 import os
 from datetime import date
-from uuid import uuid4
+from pathlib import Path
 
 import streamlit as st
 
 from servicemate.memory.checkpoints import list_conversations, thread_id_for
 from servicemate.memory.demo_service import calendar_file, my_tickets, upcoming_bookings
 from servicemate.memory.long_term import PREFERENCE_KEYS
+from servicemate.agent.tool_runner import FaultPolicy
+from servicemate.agent.workflows import proposal_label
+from servicemate.event_log import EventLogger
 
 MEMORY_DB = os.getenv("SERVICEMATE_MEMORY_DB", "servicemate_memory.db")
 OFFICE_DB = os.getenv("SERVICEMATE_DB")  # default: data/servicemate.db (seeded fixture)
@@ -42,7 +43,9 @@ EXAMPLES = [
     "Cancel my booking",
     "When does the facilities desk close?",
 ]
-FAILURE_MODES = {"Normal": "off", "Fails once, then recovers": "once", "Down (3 failures)": "down"}
+FAILURE_MODES = {
+    "Normal": "off", "Random V04 (20%)": "random", "Fails once, then recovers": "once", "Down (3 failures)": "down",
+}
 
 
 def load_employees(path="data/employees.csv"):
@@ -57,15 +60,13 @@ EMPLOYEES = load_employees()
 
 @st.cache_resource
 def get_service():
-    """Real shared service if available, otherwise the sample-reply service."""
+    """Share the conversation service. Keep the standalone sample mode for its demo tests."""
     if os.getenv("SERVICEMATE_SAMPLE_REPLIES", "").lower() not in {"1", "true", "yes"}:
-        try:
-            from servicemate import service  # the agent service
+        from servicemate.service import ConversationService
 
-            if hasattr(service, "handle_turn"):
-                return service, "ServiceMate agent"
-        except Exception:
-            pass
+        log = EventLogger(Path("logs/local/streamlit.jsonl"))
+        log.path = log.path.with_name(f"{log.run_id}-streamlit.jsonl")
+        return ConversationService(MEMORY_DB, OFFICE_DB, logger=log), "ServiceMate agent"
     from servicemate.memory.demo_service import DemoService
 
     return DemoService(MEMORY_DB, OFFICE_DB), "Sample replies (offline)"
@@ -76,16 +77,11 @@ office_db = getattr(svc, "office_db", None) or OFFICE_DB or "data/servicemate.db
 memory = getattr(svc, "memory", None)
 
 
-def cancel_my_booking(employee_id: str, booking_id: str):
-    """Cancel through the office tools: record the confirmed action, then cancel."""
-    from servicemate.schemas.actions import CancellationInput, SessionContext
-    from servicemate.tools.cancellation import cancel_booking
-    from servicemate.tools.confirmation import record_confirmed_cancellation
-
-    request = CancellationInput(booking_id=booking_id, action_id=uuid4())
-    session = SessionContext(employee_id=employee_id)
-    record_confirmed_cancellation(request, session, office_db)
-    return cancel_booking(request, session, office_db)
+def send_turn(employee_id, conversation_id, text, today, backend):
+    if mode == "ServiceMate agent":
+        return svc.handle_turn(employee_id, conversation_id, text, today, fault_policy=FaultPolicy(mode=backend))
+    svc.failure_mode = backend
+    return svc.handle_turn(employee_id, conversation_id, text, today)
 
 
 def forget_everything(employee_id: str, today: date) -> None:
@@ -131,12 +127,12 @@ with st.sidebar:
     if st.button("↩️ Resume chat", use_container_width=True, disabled=not saved):
         st.session_state.update(employee=employee, conversation_id=choice)
 
-    if hasattr(svc, "failure_mode"):
-        st.divider()
-        st.markdown("**Office back-end (V04 test)**")
-        failure = st.radio("Back-end behaviour", list(FAILURE_MODES), label_visibility="collapsed")
-        svc.failure_mode = FAILURE_MODES[failure]
-        st.caption("Simulates an unreliable office system: retries with back-off, and stops after 3 failures.")
+    st.divider()
+    st.markdown("**Office back-end (V04 test)**")
+    choices = list(FAILURE_MODES) if mode == "ServiceMate agent" else [x for x in FAILURE_MODES if "Random" not in x]
+    failure = st.radio("Back-end behaviour", choices, label_visibility="collapsed")
+    backend = FAILURE_MODES[failure]
+    st.caption("Simulates an unreliable office system: retries with back-off, and stops after 3 failures.")
 
     st.divider()
     st.markdown("**Privacy**")
@@ -185,6 +181,10 @@ with tab_chat:
                     c[0].metric("Room", pending["room_name"])
                     c[1].metric("Date", pending["booking_date"])
                     c[2].metric("Time", f"{pending['start_time']}–{pending['end_time']}")
+                elif kind == "batch":
+                    st.markdown("#### ⏳ Confirm these actions?")
+                    for item in pending["proposals"]:
+                        st.markdown(f"- {proposal_label(item)}")
                 else:
                     st.markdown("#### ⏳ Raise this maintenance ticket?")
                     st.metric("Room", pending["room_name"])
@@ -192,10 +192,10 @@ with tab_chat:
                 st.caption(f"Action ID `{pending['action_id'][:8]}` · nothing changes until you say yes")
                 b1, b2 = st.columns(2)
                 if b1.button("✅ Yes", use_container_width=True, type="primary"):
-                    svc.handle_turn(employee, conv, "yes", session_date)
+                    send_turn(employee, conv, "yes", session_date, backend)
                     st.rerun()
                 if b2.button("✖️ No", use_container_width=True):
-                    svc.handle_turn(employee, conv, "no", session_date)
+                    send_turn(employee, conv, "no", session_date, backend)
                     st.rerun()
         else:
             st.caption("Try one:")
@@ -203,7 +203,7 @@ with tab_chat:
             for i, example in enumerate(EXAMPLES):
                 col = cols[i % 3]
                 if col.button(example, use_container_width=True):
-                    svc.handle_turn(employee, conv, example, session_date)
+                    send_turn(employee, conv, example, session_date, backend)
                     st.rerun()
 
 # ---------------------------------------------------------------- bookings
@@ -226,11 +226,12 @@ with tab_bookings:
                 unsafe_allow_html=True,
             )
             if right.button("Cancel", key=f"cancel_{b['booking_id']}", use_container_width=True):
-                result = cancel_my_booking(employee, b["booking_id"])
-                if result.status.value == "SUCCESS":
-                    st.toast(f"Cancelled {b['room_name']} on {b['booking_date']}.")
-                else:
-                    st.toast(f"Could not cancel: {result.message}")
+                current = conv
+                if current is None:
+                    current, _ = svc.new_visit(employee, session_date)
+                    st.session_state.update(employee=employee, conversation_id=current)
+                send_turn(employee, current, f"Cancel {b['booking_id']}.", session_date, backend)
+                st.toast("Open Chat to review the cancellation proposal.")
                 st.rerun()
 
     st.markdown("#### My maintenance tickets")
@@ -239,9 +240,9 @@ with tab_bookings:
         st.info("No tickets. Try: “The projector in Kaveri is not working”.")
     for t in tickets:
         icon = {"OPEN": "🟠", "IN_PROGRESS": "🔵", "RESOLVED": "🟢"}.get(t["status"], "⚪")
-        st.markdown(f"{icon} **{t['room_name']}** · {t['issue']} · {t['status']}  \n"
-                    f"<small>`{t['ticket_id']}` · {t['created_at'][:16].replace('T', ' ')} UTC</small>",
-                    unsafe_allow_html=True)
+        st.markdown(f"{icon} **{t['room_name']}** · {t['status']}  \n"
+                    f"{t['ticket_id']} · {t['created_at'][:16].replace('T', ' ')} UTC")
+        st.text(t["issue"])
 
 # ---------------------------------------------------------------- memory
 with tab_memory:
@@ -269,5 +270,5 @@ with tab_memory:
 
 if conv:
     if text := st.chat_input("Ask about rooms, bookings or maintenance"):
-        svc.handle_turn(employee, conv, text, session_date)
+        send_turn(employee, conv, text, session_date, backend)
         st.rerun()
