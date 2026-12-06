@@ -1,5 +1,7 @@
 # servicemate-chat-assistant
-ServiceMate is Group 111's office facilities assistant for AIMLCZG521 Conversational AI Assignment 1. It uses a synthetic Tower B fixture, SQLite, and a LangGraph conversation workflow. It confirms bookings, cancellations and tickets before writing.
+### Group 111
+
+ServiceMate is an office facilities assistant for AIMLCZG521 Conversational AI Assignment 1. It uses a synthetic Tower B fixture, SQLite, and a LangGraph conversation workflow. It confirms bookings, cancellations and tickets before writing.
 
 ## Start on Windows
 
