@@ -38,3 +38,10 @@ def test_repair_stops_after_one_attempt(tmp_path):
     assert [e["outcome"] for e in events if e["event"] == "model_validation"] == [
         "invalid_json", "invalid_schema",
     ]
+
+
+def test_context_budget_rejects_long_input_before_calling_provider():
+    mock = MockModel(['{"requests":[{"intent":"policy"}]}'])
+    turn, error = extract_turn(mock, "room " * 2400, date(2026, 12, 14), prompt_version="v2")
+    assert (turn, error) == (None, "context_budget")
+    assert len(mock.replies) == 1

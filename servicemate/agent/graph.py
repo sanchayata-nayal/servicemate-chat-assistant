@@ -111,6 +111,8 @@ def build_graph(service):
         )
         if error:
             ctx.event("understand", outcome=error)
+            if error == "context_budget":
+                return reply("That message is too long to process safely. Please split it into shorter requests.")
             return reply("I couldn't understand that request. Could you rephrase it?")
         requests = [
             apply_defaults(service.memory, ctx.employee, item, text)

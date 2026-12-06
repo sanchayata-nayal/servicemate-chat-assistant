@@ -7,9 +7,13 @@ import re
 from pydantic import ValidationError
 
 from servicemate.llm.base import ModelCallError, ModelRequest, call_model
+from servicemate.memory.short_term import count_tokens
 from servicemate.schemas.conversation import ExtractedTurn
 
 PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
+CONTEXT_LIMIT = 3200
+_REPAIR = ("\nThe previous reply did not match the contract. "
+           "Re-read the employee message and emit only the requested JSON object.")
 
 
 def parse_reply(text):
@@ -22,16 +26,27 @@ def parse_reply(text):
 def extract_turn(model, text, today, *, prompt_version="v1", max_output_tokens=1200, reasoning=None,
                  logger=None, case_id=None, session_id=None, attempts=2):
     system = (PROMPTS / f"system_{prompt_version}.txt").read_text(encoding="utf-8")
+    payload = f"Session date (IST): {today.isoformat()}\nEmployee message:\n{text}"
+    system_tokens = count_tokens(system)
+    message_tokens = count_tokens(payload)
+    repair_tokens = count_tokens(_REPAIR) if attempts > 1 else 0
+    estimate = system_tokens + message_tokens + repair_tokens + max_output_tokens
+    if logger:
+        logger.write(
+            "context_budget", case_id=case_id, session_id=session_id, limit=CONTEXT_LIMIT,
+            system_tokens=system_tokens, current_turn=message_tokens,
+            reply_reserve=max_output_tokens, repair_reserve=repair_tokens,
+            outcome="accepted" if estimate <= CONTEXT_LIMIT else "over_budget",
+        )
+    if estimate > CONTEXT_LIMIT:
+        return None, "context_budget"
     request = ModelRequest(
-        system, f"Session date (IST): {today.isoformat()}\nEmployee message:\n{text}",
+        system, payload,
         prompt_version=prompt_version, max_output_tokens=max_output_tokens, reasoning=reasoning,
     )
     last_error = None
     for attempt in range(attempts):
-        current = request if attempt == 0 else replace(
-            request, system=request.system + "\nThe previous reply did not match the contract. "
-            "Re-read the employee message and emit only the requested JSON object.",
-        )
+        current = request if attempt == 0 else replace(request, system=request.system + _REPAIR)
         try:
             result = call_model(
                 model, current, logger=logger, case_id=case_id, session_id=session_id,
