@@ -15,6 +15,34 @@ FORGET_ALIASES = {
     "usual_duration": ("duration", "meeting length"),
 }
 
+_BOOKING_RECALL = re.compile(
+    r"(?:"
+    r"(?:what|which) room did i (?:book|reserve|use) for "
+    r"|when did i (?:book|reserve) "
+    r"|tell me about my (?:past )?booking (?:for|in|at) "
+    r")(?:my |the )?(?P<subject>[^.?!\r\n]+?)[.?!]*",
+    re.IGNORECASE,
+)
+_ANOTHER_REQUEST = re.compile(
+    r"\b(?:and|then|also)\s+(?:please\s+)?(?:book|reserve|cancel|check|report|raise|forget)\b",
+    re.IGNORECASE,
+)
+
+
+def recall_booking(memory, ctx, text):
+    """Answer an explicit request about a saved booking without making a change."""
+    match = _BOOKING_RECALL.fullmatch(text.strip())
+    if not match or _ANOTHER_REQUEST.search(match["subject"]):
+        return None
+    if asks_about_others(text):
+        return OTHERS_REFUSAL
+    events = memory.retrieve(ctx.employee, match["subject"], ctx.today, k=1,
+                             kind="booking", match_all=True)
+    ctx.event("memory", operation="recall_booking", matched=bool(events))
+    if events:
+        return f"From your saved booking history: {events[0].text}"
+    return "I don’t have a saved booking that matches. Try the room name or check Bookings & tickets."
+
 
 def greeting(memory, employee, today):
     text = "Hello. I can find or book a room, cancel one of your bookings, or raise a maintenance ticket."

@@ -8,7 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from servicemate.agent.extract import extract_turn
-from servicemate.agent.memory_flow import apply_defaults, memory_reply, remember_booking
+from servicemate.agent.memory_flow import apply_defaults, memory_reply, recall_booking, remember_booking
 from servicemate.agent.router import NOTHING_PENDING, OUT_OF_SCOPE, POLICY, approval, is_bulk_change, is_direct_policy
 from servicemate.agent.tool_runner import ToolRunner
 from servicemate.agent.workflows import (
@@ -104,6 +104,10 @@ def build_graph(service):
             return reply(message, requests=[], proposals=[item] if item else [], room_search=search,
                          next_node="confirm" if item else "end")
 
+        if recalled := recall_booking(service.memory, ctx, text):
+            return reply(recalled, pending_memory=current.get("pending_memory", []),
+                         room_search=current.get("room_search"))
+
         memory_turn = memory_reply(service.memory, ctx, text, current.get("pending_memory", []))
         if memory_turn is not None:
             message, pending_memory = memory_turn
@@ -175,6 +179,10 @@ def build_graph(service):
         if decision == "no":
             return _reply({**state, "messages": messages}, "I left everything unchanged.",
                           proposals=[], workflow={}, parsed={}, next_node="end")
+        ctx = context({**state, "today": answer["today"]})
+        if recalled := recall_booking(service.memory, ctx, text):
+            return _reply({**state, "messages": messages}, recalled, parsed={}, next_node="confirm",
+                          workflow={**state["workflow"], "calls": []})
         if text.lower().strip(".!?") in {
             "ok, take the alternative", "okay, take the alternative", "take the alternative", "the alternative",
         }:

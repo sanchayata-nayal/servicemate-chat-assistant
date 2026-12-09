@@ -1,29 +1,7 @@
-"""Sample-reply conversation service for the Streamlit demo (A05) and memory evaluation.
+"""Optional sample replies for Streamlit and the memory evaluation.
 
-This is the offline "sample replies" backend that app.py uses until the agent's
-``servicemate.service.handle_turn`` exists. It deliberately uses simple rules
-instead of an LLM, but everything around the rules is real:
-
-* every turn is stored in a SQLite LangGraph checkpoint (thread
-  ``EMP101::<conversation_id>``), so **Resume chat** restores the transcript and
-  any booking that is waiting for approval;
-* booking goes check availability -> propose -> approval interrupt -> the office
-  ``book_room`` tool with a stable action id, so "yes" creates exactly one booking;
-* preferences are saved only after a consent "yes", and **New visit** loads
-  them (plus relevant past events) from ``LongTermMemory``;
-* "my usual room" / "for my team" fill room, group size and equipment from
-  saved preferences, and fall back to another room when the usual one no
-  longer fits.
-
-It does NOT apply the V04 retry policy or call an LLM; the agent graph does that.
-
-Public interface (same shape we propose for the real service):
-
-    svc = DemoService(memory_db, office_db)
-    svc.handle_turn(employee_id, conversation_id, text, session_date) -> TurnResult
-    svc.transcript(employee_id, conversation_id) -> list[dict]
-    svc.pending_proposal(employee_id, conversation_id) -> dict | None
-    svc.new_visit(employee_id, session_date) -> (conversation_id, greeting)
+This backend uses a rule-based parser, SQLite checkpoints and the office tools.
+Set SERVICEMATE_SAMPLE_REPLIES to use it from Streamlit.
 """
 
 from __future__ import annotations
@@ -81,10 +59,6 @@ class TurnResult:
     booking_id: str | None = None
     tool_calls: list[dict] = field(default_factory=list)
 
-
-# ---------------------------------------------------------------------------
-# Tiny rule-based parser (stands in for the LLM + Pydantic parser)
-# ---------------------------------------------------------------------------
 
 def _num(token: str) -> int:
     return int(token) if token.isdigit() else NUMBER_WORDS[token]
@@ -170,10 +144,6 @@ def asks_about_others(text: str) -> bool:
                 or re.search(r"\bEMP\d{3}\b", text) and "my" not in t)
 
 
-# ---------------------------------------------------------------------------
-# Service
-# ---------------------------------------------------------------------------
-
 class DemoService:
     def __init__(self, memory_db: str | Path = "servicemate_memory.db",
                  office_db: str | Path | None = None):
@@ -190,7 +160,6 @@ class DemoService:
         self.failure_mode = "off"
         self.graph = self._build()
 
-    # ----- graph -----------------------------------------------------------
 
     def _build(self):
         mem = self.memory
@@ -491,7 +460,6 @@ class DemoService:
         g.add_edge("execute", END)
         return g.compile(checkpointer=self.saver)
 
-    # ----- public ----------------------------------------------------------
 
     def handle_turn(self, employee_id: str, conversation_id: str, text: str,
                     session_date: date) -> TurnResult:

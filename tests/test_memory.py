@@ -36,9 +36,7 @@ REQUEST = {"room_name": "Kaveri", "booking_date": "2026-12-08", "start_time": "1
            "duration_hours": 1, "capacity": 6, "equipment": ["VC"]}
 
 
-# ---------------------------------------------------------------------------
-# A01 - checkpoints and resume
-# ---------------------------------------------------------------------------
+# checkpoints and resume
 
 def test_a01_fresh_process_restart_resumes_same_proposal_and_books_once(tmp_path):
     """Start, stop at approval, resume in a new process, replay: one booking."""
@@ -75,9 +73,7 @@ def test_a01_rejects_bad_ids():
         thread_id_for("emp101; drop", "c1")
 
 
-# ---------------------------------------------------------------------------
-# A02 - consent, update, forget, isolation
-# ---------------------------------------------------------------------------
+# consent, update, forget, isolation
 
 def test_a02_unapproved_preference_is_absent(tmp_path):
     mem = LongTermMemory(tmp_path / "m.db")
@@ -162,9 +158,7 @@ def test_a02_short_numbers_are_not_scrubbed_blindly():
     assert "3 people" in out and "13:00" in out and hits == 1
 
 
-# ---------------------------------------------------------------------------
-# A03 - short-term strategies
-# ---------------------------------------------------------------------------
+# short-term strategies
 
 HISTORY = [
     {"role": "user", "content": "Room for six people with video conferencing on 8 Dec"},
@@ -204,9 +198,7 @@ def test_a03_unknown_state_field_rejected():
         ActiveRequest().update({"home_address": "x"})
 
 
-# ---------------------------------------------------------------------------
-# A04 - retrieval
-# ---------------------------------------------------------------------------
+# retrieval
 
 def test_a04_relevance_beats_recency_for_older_event(tmp_path):
     mem = LongTermMemory(tmp_path / "m.db")
@@ -234,9 +226,7 @@ def test_a04_three_dated_visits_end_to_end(tmp_path):
     assert len(set(convs)) == 3
 
 
-# ---------------------------------------------------------------------------
-# A05 - demo service and Streamlit screen
-# ---------------------------------------------------------------------------
+# demo service and Streamlit screen
 
 def _svc(tmp_path):
     from servicemate.memory.demo_service import DemoService
@@ -301,9 +291,7 @@ def test_a05_streamlit_screen_runs_with_sample_replies(tmp_path, monkeypatch):
     assert HOURS in at.chat_message[-1].markdown[0].value
 
 
-# ---------------------------------------------------------------------------
 # Memory through the evaluation runner (frozen returning-user and privacy cases)
-# ---------------------------------------------------------------------------
 
 def test_memory_adapter_passes_frozen_memory_cases(tmp_path, monkeypatch):
     import evaluation.run as runner
@@ -323,9 +311,7 @@ def test_memory_adapter_passes_frozen_memory_cases(tmp_path, monkeypatch):
     assert "Kaveri" not in text and "Nilgiri" not in text  # no preference values in the run log
 
 
-# ---------------------------------------------------------------------------
 # Approval safety and the other office actions on the demo screen
-# ---------------------------------------------------------------------------
 
 def _count(db, table="bookings", where="1=1"):
     import sqlite3

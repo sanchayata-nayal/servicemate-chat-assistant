@@ -1,30 +1,7 @@
-"""A03 – Short-Term Memory Strategies and Context Budget
+"""Short-term memory strategies used in the context experiments.
 
-ServiceMate uses two methods to manage recent conversation history:
-
-1. RecentWindow(n)
-- Keeps only the last `n` messages.
-
-2. StructuredPlusRecent(n)
-- Stores important booking details separately, such as room, date, time, group size, 
-   equipment and pending action ID.
-- Also keeps the last `n` messages.
-
-Message Trimming
-
-When the conversation exceeds the context limit, ServiceMate uses two methods:
-
-- `trim_oldest_first` – removes the oldest messages first.
-- `trim_preserve_active` – removes messages without booking details first and tries to
-    keep important active-booking information.
-
-Token Counting
-
-ServiceMate uses `count_tokens` to estimate token usage. When running offline,
-it estimates around 4 characters per token.
-
-For accurate results, `set_token_counter()` can be connected to the model's own token 
-counter, such as Gemini's `models.count_tokens`.
+The default token estimate uses four characters per token. A model-specific
+counter can be set with set_token_counter().
 """
 
 from __future__ import annotations
@@ -57,10 +34,6 @@ def render_messages(messages: Iterable[Message]) -> str:
     return "\n".join(f"{m['role']}: {m['content']}" for m in messages)
 
 
-# ---------------------------------------------------------------------------
-# Context budget (Task 4e)
-# ---------------------------------------------------------------------------
-
 @dataclass(frozen=True)
 class ContextBudget:
     """How the prompt is shared. Totals are tokens per model call."""
@@ -83,10 +56,6 @@ class ContextBudget:
                 "active_state": self.active_state, "tool_results": self.tool_results,
                 "history": self.history}
 
-
-# ---------------------------------------------------------------------------
-# Active request state kept outside the LLM
-# ---------------------------------------------------------------------------
 
 ACTIVE_FIELDS = ("intent", "room_name", "booking_date", "start_time", "duration_hours",
                  "capacity", "equipment", "floor", "action_id", "status")
@@ -126,10 +95,6 @@ class ActiveRequest:
         return terms
 
 
-# ---------------------------------------------------------------------------
-# Trimming policies
-# ---------------------------------------------------------------------------
-
 def trim_oldest_first(messages: list[Message], budget: int) -> tuple[list[Message], list[Message]]:
     kept = list(messages)
     dropped: list[Message] = []
@@ -148,17 +113,13 @@ def trim_preserve_active(messages: list[Message], budget: int,
     terms = active.detail_terms()
     kept = list(messages)
     dropped: list[Message] = []
-    # The newest message is always kept (it is what we are answering).
+    # Drop older messages without active details first.
     while kept and count_messages(kept) > budget:
         candidates = [i for i, m in enumerate(kept[:-1]) if not _mentions(m, terms)]
         idx = candidates[0] if candidates else 0
         dropped.append(kept.pop(idx))
     return kept, dropped
 
-
-# ---------------------------------------------------------------------------
-# Strategies
-# ---------------------------------------------------------------------------
 
 @dataclass
 class ContextResult:

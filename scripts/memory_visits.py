@@ -84,8 +84,6 @@ def _graph(memory_db: Path):
     return saver, build_booking_graph(saver, office_db=None, book_fn=_stub_book)
 
 
-# ---------------------------------------------------------------------------
-
 def seed_and_compare(out: Path) -> dict:
     from servicemate.memory.long_term import LongTermMemory
     from servicemate.memory.short_term import count_tokens

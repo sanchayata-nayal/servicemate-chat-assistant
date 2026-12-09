@@ -1,7 +1,4 @@
-# ServiceMate Memory (A01–A04)
-Owner: Aishwarya  
-Branch: `feat/memory-demo`  
-Reviewer: Sanchayata
+# ServiceMate memory
 
 ## 1. How to Run
 
@@ -12,12 +9,12 @@ pip install -r requirements.txt
 python -m pytest tests/test_memory.py -v
 streamlit run app.py
 python -m evaluation.run --adapter servicemate.memory.eval_adapter:MemoryDemoAdapter --cases TC32,TC33,TC34,TC35,TC36
-python -m scripts.memory_restart_demo --all --workdir evidence/A01/run
-python -m scripts.compare_short_term --out evidence/A03
-python -m scripts.memory_visits --all --out evidence/A04
+python -m evaluation.verify_restart --run-id MEMORY-RESTART-01
+python -m scripts.compare_short_term --out logs/local/short-term
+python -m scripts.memory_visits --all --out logs/local/memory-visits
 ```
 
-Each phase or visit runs in a new Python process. This helps verify that the data is saved and can be restored after a restart.
+The restart and dated-visit checks launch new Python processes. Choose a fresh run ID or output directory for each replay.
 
 ## 2. Main Files
 
@@ -26,7 +23,7 @@ Each phase or visit runs in a new Python process. This helps verify that the dat
 | `checkpoints.py` | A01, A02 | Saves and restores conversations and supports forgetting saved data. |
 | `long_term.py` | A02, A04 | Manages employee preferences, past events, consent and memory retrieval. |
 | `short_term.py` | A03 | Manages recent messages, booking details and context limits. |
-| `stub_graph.py` | Testing | Provides a sample booking graph until the actual agent is ready. |
+| `stub_graph.py` | Testing | Runs a small booking graph for isolated memory tests. |
 | `memory_restart_demo.py` | A01 | Tests conversation recovery after a restart. |
 | `compare_short_term.py` | A03 | Compares different short-term memory strategies. |
 | `memory_visits.py` | A02, A04 | Tests memory retrieval across multiple visits. |
@@ -35,33 +32,11 @@ Each phase or visit runs in a new Python process. This helps verify that the dat
 | `eval_adapter.py` | A02, A04 | Connects the memory demo to the evaluation tests TC32–TC36. |
 | `test_memory.py` | All | Contains memory-related tests. |
 
-## 3. Integration with Sanchayata's Graph
+## 3. Runtime flow
 
-The graph should use the SQLite checkpointer to save and resume conversations:
+`ConversationService` uses a SQLite checkpointer keyed by employee and conversation. The graph saves the proposal and its action ID before pausing for approval. LangGraph can replay the paused node after a restart using the same ID.
 
-```python
-from langgraph.types import Command
-from servicemate.memory import open_checkpointer, thread_config, pending_interrupt
-
-saver = open_checkpointer("servicemate_memory.db")      # once per process
-graph = builder.compile(checkpointer=saver)
-cfg = thread_config(employee_id, conversation_id)       # employee_id from the login
-graph.invoke(inputs, cfg)                               # pauses at interrupt()
-pending_interrupt(graph, employee_id, conversation_id)  # after restart: same proposal, or None
-graph.invoke(Command(resume="yes"), cfg)                # continue after approval
-```
-
-Important rules:
-
-1. Store the proposal, `action_id` and workflow step in graph state.
-2. Generate the `action_id` before calling `interrupt()`. LangGraph re-runs the paused step from the start when it resumes, so an id created there would change.
-3. Load employee preferences and relevant past events using `LongTermMemory.build_context()`.
-4. Ask for consent before saving preferences, using `propose_preference()` for the question and `answer_consent()` with the employee's yes/no.
-5. Use `forget_preference()` when an employee asks to forget something, and `describe_memory()` when they ask what is remembered.
-6. If forget runs inside a graph node, run `scrub_employee_checkpoints` again after the turn, because LangGraph re-saves the state after the node.
-7. The service should provide `handle_turn()`, `transcript()`, `pending_proposal()` and `new_visit()`.
-
-The `DemoService` contains examples of these functions.
+`memory_flow.py` handles consent, updates, inspection and forgetting. A booking-history question searches that employee's saved booking notes by relevance. The service scrubs saved checkpoint copies after the turn because LangGraph persists state again after the memory node runs.
 
 ## 4. Testing with Multiple Visits
 
@@ -110,10 +85,4 @@ Token counting
 
 Token counts are currently estimated using characters divided by four. Gemini's token counter should be connected for more accurate results.
 
-## 6. Limitations and Pending Work
-
-- Replace `stub_graph.py` with Sanchayata's actual agent graph.
-- Connect the memory functions to the real `handle_turn()` service.
-- Re-run the evidence in Prayogshala and capture screenshots for the report.
-
-The current evidence was generated outside Prayogshala and needs to be verified there.
+See the [short-term comparison](../evidence/A03/short_term_comparison.md) and the [retrieval results](../evidence/A04/retrieval_comparison.md).

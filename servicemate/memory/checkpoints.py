@@ -1,49 +1,7 @@
-"""A01 - Durable conversation checkpoints (save and resume after a restart).
-ServiceMate uses SQLite and LangGraph Checkpointer to save unfinished conversations. 
-This allows a conversation to continue even if the application is restarted.
+"""Persist employee conversations and pending approvals in SQLite.
 
-Each conversation is stored as a LangGraph thread.
-Its ID is created using the employee ID and conversation ID:
-
-`<employee_id>::<conversation_id>`
-
-This provides three important benefits:
-
-- Resume after restart:
-When the same employee opens the same conversation again, ServiceMate loads the previously saved state. 
-This includes the pending proposal, action ID and current workflow step.
-
-- Employee data security: 
-One employee cannot access another employee's conversation. 
-The employee ID is taken from the trusted session, not from the text entered by the user.
-
-- Find employee conversations:
-ServiceMate can find all conversations belonging to an employee using a query such as 
-`thread_id LIKE 'EMP101::%'`. These conversations can also be cleared when the employee requests to 
-forget their saved information.
-
-### How the Graph Owner Can Use It
-
-The following steps show how the graph owner can use the checkpointer:
-
-1. Open the SQLite checkpointer. One checkpointer is used for each application process.
-2. Compile the graph with the checkpointer.
-3. Create the conversation configuration using the employee ID and conversation ID.
-4. Run the graph. It pauses when it reaches `interrupt()`.
-5. If the application restarts, retrieve the pending proposal using the same employee ID and conversation ID.
-6. When the employee approves the proposal, resume the graph using `Command(resume="yes")`.
-
-### Important Implementation Detail
-
-Any information that must be available after an application restart must be saved 
-in the graph state. This includes the proposal, action ID and current workflow step.
-
-The action ID must be created in a node **before** the node that calls `interrupt()`.
-
-This is important because LangGraph runs the interrupted node again from the 
-beginning when the conversation resumes. If the action ID is generated inside that node,
-a new ID may be created after resuming. Creating it earlier ensures that the same action ID
-is maintained throughout the process.
+Thread IDs use employee_id::conversation_id, with the employee from the session.
+Create the action ID before the interrupt so a resumed node keeps the proposal.
 """
 
 from __future__ import annotations
@@ -61,10 +19,6 @@ _SEP = "::"
 _EMPLOYEE_ID = re.compile(r"^[A-Z]{3}\d{3,}$")
 
 
-# ---------------------------------------------------------------------------
-# Thread ids and the checkpointer
-# ---------------------------------------------------------------------------
-
 def thread_id_for(employee_id: str, conversation_id: str) -> str:
     if not _EMPLOYEE_ID.match(employee_id):
         raise ValueError(f"Unexpected Employee ID {employee_id!r}")
@@ -75,17 +29,15 @@ def thread_id_for(employee_id: str, conversation_id: str) -> str:
 
 def thread_config(employee_id: str, conversation_id: str) -> dict:
     thread_id = thread_id_for(employee_id, conversation_id)
-    return {"configurable": { "thread_id": thread_id }}
+    return {"configurable": {"thread_id": thread_id}}
 
 
-"""Opens/creates a SQLite file.A SqliteSaver on its own connection. Data survives process restarts."""
 def open_checkpointer(db_path: str | Path = DEFAULT_CHECKPOINT_DB) -> SqliteSaver:
     conn = sqlite3.connect(str(db_path), check_same_thread=False)
     saver = SqliteSaver(conn)
     saver.setup()
     return saver
 
-"""Which all chat the person has.Conversation ids that have saved state for this employee only."""
 def list_conversations(db_path: str | Path, employee_id: str) -> list[str]:
     conn = sqlite3.connect(str(db_path))
     try:
@@ -99,15 +51,14 @@ def list_conversations(db_path: str | Path, employee_id: str) -> list[str]:
         conn.close()
     return [r[0].split(_SEP, 1)[1] for r in rows]
 
-"""The value passed to ``interrupt()`` if the thread is waiting, else None."""
 def pending_interrupt(graph, employee_id: str, conversation_id: str) -> dict | None:
+    """Return the payload if this conversation is waiting for approval."""
     snapshot = graph.get_state(thread_config(employee_id, conversation_id))
     for task in snapshot.tasks:
         for intr in getattr(task, "interrupts", ()) or ():
             return intr.value
     return None
 
-"""Checkpoint history for evidence: id, step, source, which keys were written."""
 def checkpoint_trace(db_path: str | Path, employee_id: str, conversation_id: str) -> list[dict]:
     saver = open_checkpointer(db_path)
     try:
@@ -127,16 +78,8 @@ def checkpoint_trace(db_path: str | Path, employee_id: str, conversation_id: str
         saver.conn.close()
 
 
-# ---------------------------------------------------------------------------
-# Forget: scrub a value out of every saved checkpoint for one employee
-# ---------------------------------------------------------------------------
-"""Return a copy of ``obj`` with the preference removed, plus a hit count.
-    Handles plain data (str/dict/list/tuple) and Pydantic-style objects such as
-    LangChain messages. In dicts, an entry named ``key`` is dropped, and a
-    ``{"key": key, "value": ...}`` record (a pending consent) is blanked.
-"""
 def scrub_value(obj: Any, key: str, patterns: list[re.Pattern]) -> tuple[Any, int]:
-    
+    """Remove a preference from nested state and return the number of matches."""
     from servicemate.memory.long_term import scrub_text
 
     if isinstance(obj, str):
@@ -172,12 +115,8 @@ def scrub_value(obj: Any, key: str, patterns: list[re.Pattern]) -> tuple[Any, in
         return (obj.model_copy(update=updates) if updates else obj), hits
     return obj, 0
 
-"""Rewrite this employee's checkpoints and pending writes without the value.
-    Works on every historical checkpoint, not only the latest, so time-travel
-    or replay cannot bring the forgotten value back. Returns rows changed.
-"""
 def scrub_employee_checkpoints(db_path: str | Path, employee_id: str, key: str, value: str) -> int:
-    
+    """Scrub current and historical state so replay cannot restore the value."""
     from servicemate.memory.long_term import mention_patterns
 
     patterns = mention_patterns(key, value)
@@ -223,9 +162,8 @@ def scrub_employee_checkpoints(db_path: str | Path, employee_id: str, key: str, 
     return changed
 
 
-"""Decoded text of every checkpoint and write for one employee (for checks)."""
 def checkpoint_text_dump(db_path: str | Path, employee_id: str) -> str:
-    
+    """Decode an employee's checkpoint state for verification."""
     saver = open_checkpointer(db_path)
     try:
         parts = []

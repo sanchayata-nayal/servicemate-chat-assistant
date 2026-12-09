@@ -107,6 +107,60 @@ def test_integrated_lost_reply_reconciles_and_stores_one_event(tmp_path):
         svc.close()
 
 
+def test_saved_booking_recall_ranks_employee_notes_after_restart(tmp_path):
+    memory, office = tmp_path / "memory.db", tmp_path / "office.db"
+    svc = ConversationService(memory, office, provider="mock")
+    try:
+        svc.memory.add_event("EMP101", TODAY, "booking", "Design review in Kaveri")
+        svc.memory.add_event("EMP101", date(2026, 12, 21), "booking", "Vendor meeting in Hampi")
+        svc.memory.add_event("EMP101", date(2026, 12, 27), "maintenance", "Design review projector in Kabini")
+        svc.memory.add_event("EMP101", date(2026, 12, 30), "booking", "Design review in Krishna")
+        svc.memory.add_event("EMP102", date(2026, 12, 21), "booking", "Design review in Narmada")
+    finally:
+        svc.close()
+
+    logger = EventLogger(tmp_path / "recall.jsonl")
+    svc = ConversationService(memory, office, provider="mock", logger=logger)
+    try:
+        later = date(2026, 12, 28)
+        question = "What room did I use for my design review?"
+        thread, _ = svc.new_visit("EMP101", later)
+        answer = svc.handle_turn("EMP101", thread, question, later)
+        assert answer.reply == "From your saved booking history: Design review in Kaveri"
+        assert not answer.pending_proposal and not answer.tool_calls
+        unmatched = svc.handle_turn("EMP101", thread, "What room did I use for my budget review?", later)
+        assert "don’t have a saved booking that matches" in unmatched.reply
+
+        other_thread, _ = svc.new_visit("EMP102", later)
+        other = svc.handle_turn("EMP102", other_thread, question, later)
+        assert other.reply == "From your saved booking history: Design review in Narmada"
+        assert bookings(office) == 200
+        assert not any(event["event"] == "llm_call" for event in read_log(logger.path))
+    finally:
+        svc.close()
+
+
+def test_recall_of_confirmed_booking_leaves_new_approval_open(tmp_path):
+    svc = ConversationService(tmp_path / "memory.db", tmp_path / "office.db", provider="mock")
+    try:
+        with frozen_clock(TODAY.isoformat()):
+            thread, _ = svc.new_visit("EMP101", TODAY)
+            assert svc.handle_turn("EMP101", thread, BOOKING, TODAY).pending_proposal
+            assert svc.handle_turn("EMP101", thread, "Yes.", TODAY).booking_id
+            pending = svc.handle_turn(
+                "EMP101", thread, "Book Hampi on 18 Dec at 10:00 for an hour for 8 people.", TODAY,
+            ).pending_proposal
+            assert pending
+            recalled = svc.handle_turn("EMP101", thread, "When did I book Kaveri?", TODAY)
+            assert "Booked Kaveri on 2026-12-15" in recalled.reply
+            assert recalled.pending_proposal["action_id"] == pending["action_id"]
+            assert not recalled.tool_calls and bookings(svc.office_db) == 201
+            assert svc.handle_turn("EMP101", thread, "Yes.", TODAY).booking_id
+            assert bookings(svc.office_db) == 202
+    finally:
+        svc.close()
+
+
 def test_streamlit_uses_integrated_service_and_cancel_opens_proposal(tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
 

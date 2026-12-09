@@ -1,29 +1,7 @@
-"""A02 / A04 – Long-Term Employee Memory
+"""Store employee preferences, dated events and visit summaries in SQLite.
 
-ServiceMate stores two types of memory for each employee.
-All records are linked to the employee ID to keep their information private.
-
-1. Preferences (Semantic Memory)
-- Stores preferences such as the employee's preferred floor.
-- Asks for permission before saving a preference.
-- Replaces the old value and removes old copies, so only the current value can be recalled..
-- Only approved preference keys can be saved.
-
-2. Events (Episodic Memory)
-- Stores short notes about past requests with dates.
-- Helps ServiceMate recall previous activities.
-
-A separate `memory_summaries` table stores visit summaries.
-
-Privacy Rules
-- Preferences are saved only after employee consent.
-- Employees can ask what ServiceMate remembers about them.
-- When an employee asks to forget something, it is removed from preferences, summaries, event notes and
-    saved conversation checkpoints.
-- Audit records store only the employee ID, key, action and time, not the actual preference value.
-
-Testing
-Time-dependent functions use a fixed date during testing to ensure consistent results.
+The service asks for consent before saving a new preference. Replacing or
+forgetting a value scrubs its saved copies. The audit records the change by key.
 """
 
 from __future__ import annotations
@@ -83,10 +61,6 @@ CREATE TABLE IF NOT EXISTS memory_audit (
 """
 
 
-# ---------------------------------------------------------------------------
-# Data classes
-# ---------------------------------------------------------------------------
-"""A preference the assistant has *asked* to save. Not stored yet."""
 @dataclass(frozen=True)
 class PendingPreference:
     employee_id: str
@@ -115,9 +89,9 @@ class MemoryEvent:
     def render(self) -> str:
         return f"[{self.event_date}] {self.text}"
 
-"""Where a forgotten value was found and removed."""
 @dataclass
 class ForgetReport:
+    """Counts of stored preference values removed."""
     employee_id: str
     key: str
     preference_rows_deleted: int = 0
@@ -129,10 +103,6 @@ class ForgetReport:
         return self.__dict__.copy()
 
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
 def label_for(key: str) -> str:
     if key not in PREFERENCE_KEYS:
         raise ValueError(f"'{key}' is not a permitted preference key.")
@@ -143,13 +113,8 @@ def render_preference(key: str, value: str) -> str:
     """The single text form used for preferences in context and summaries."""
     return f"{label_for(key)}: {value}"
 
-"""These regular expressions find saved preference values in text.
-- Always match values written with labels.
-- Match values without labels only when they are unique enough to avoid accidental deletion.
-- For example, floor preferences can match phrases like "floor 3", "floor is now 3" and "3rd floor".
-- Short numbers like "3" are not matched alone because they could remove unrelated information.
-"""
 def mention_patterns(key: str, value: str) -> list[re.Pattern]:
+    """Match labelled preferences and leave unrelated short numbers alone."""
     v = re.escape(value.strip())
     patterns = [rf"{re.escape(label_for(key))}\s*:\s*{v}\b"]
     if len(value.strip()) >= 3 and not value.strip().isdigit():
@@ -177,10 +142,6 @@ _STOP = {
 def tokenize(text: str) -> list[str]:
     return [w for w in _WORD.findall(text.lower()) if w not in _STOP]
 
-# ---------------------------------------------------------------------------
-# Store
-# ---------------------------------------------------------------------------
-"""SQLite-backed long-term memory. Safe to open in a fresh process."""
 class LongTermMemory:
     def __init__(self, db_path: str | Path = DEFAULT_MEMORY_DB):
         self.db_path = str(db_path)
@@ -192,8 +153,6 @@ class LongTermMemory:
     def close(self) -> None:
         self.conn.close()
 
-    # ----- consent ---------------------------------------------------------
-    """Build the consent question. Writes nothing."""
     @staticmethod
     def propose_preference(employee_id: str, key: str, value: str) -> PendingPreference:
         label = label_for(key)
@@ -212,14 +171,9 @@ class LongTermMemory:
         self.set_preference(pending.employee_id, pending.key, pending.value, today, checkpoint_db)
         return True
 
-    # ----- preferences -----------------------------------------------------
-    """This function saves a new preference or updates an existing one. 
-        It runs only after the employee gives consent.When a preference is updated, 
-        the old value is also removed from summaries, events and checkpoints (if provided).
-        This prevents ServiceMate from retrieving outdated information later.
-    """
     def set_preference(self, employee_id: str, key: str, value: str, today: date,
                        checkpoint_db: str | Path | None = None) -> None:
+        """Save a preference and scrub its old value when replacing it."""
         label_for(key)
         old = self.get_preference(employee_id, key)
         existed = old is not None
@@ -251,7 +205,6 @@ class LongTermMemory:
         ).fetchall()
         return {r["pref_key"]: r["pref_value"] for r in rows}
 
-    # ----- events ----------------------------------------------------------
 
     def add_event(self, employee_id: str, event_date: date, kind: str, text: str,
                   tags: list[str] | tuple[str, ...] = ()) -> MemoryEvent:
@@ -281,7 +234,6 @@ class LongTermMemory:
             for r in rows
         ]
 
-    # ----- summaries -------------------------------------------------------
 
     def save_summary(self, employee_id: str, conversation_id: str, session_date: date, summary: str) -> None:
         self.conn.execute(
@@ -301,7 +253,6 @@ class LongTermMemory:
         ).fetchall()
         return [dict(r) for r in rows]
 
-    # ----- forget ----------------------------------------------------------
 
     def forget_preference(self, employee_id: str, key: str, today: date,
                           checkpoint_db: str | Path | None = None) -> ForgetReport:
@@ -370,18 +321,20 @@ class LongTermMemory:
         self._audit(employee_id, "*", "forget_everything", today)
         return reports
 
-    # ----- retrieval (A04) -------------------------------------------------
 
     def retrieve(self, employee_id: str, query: str, today: date, k: int = 3,
-                 strategy: str = "relevance") -> list[MemoryEvent]:
+                 strategy: str = "relevance", *, kind: str | None = None,
+                 match_all: bool = False) -> list[MemoryEvent]:
         """Pick up to ``k`` past events for this employee.
 
         * ``recency``   - newest first, ignores the request text.
         * ``relevance`` - keyword overlap (BM25-style IDF weighting over this
           employee's own events) plus a small recency bonus as tie-breaker.
           Events that share no word (numbers alone do not count) are not returned.
+          With `match_all`, a note must contain every query term.
         """
-        events = [e for e in self.get_events(employee_id) if e.event_date <= today.isoformat()]
+        events = [e for e in self.get_events(employee_id)
+                  if e.event_date <= today.isoformat() and (kind is None or e.kind == kind)]
         if strategy == "recency":
             return sorted(events, key=lambda e: e.event_date, reverse=True)[:k]
         if strategy != "relevance":
@@ -398,7 +351,7 @@ class LongTermMemory:
         for event, doc in zip(events, docs):
             overlap = q & doc
             # Shared digits alone ("10", "00") are not evidence of relevance.
-            if not any(not t.isdigit() for t in overlap):
+            if (match_all and overlap != q) or not any(not t.isdigit() for t in overlap):
                 continue
             age = (today - date.fromisoformat(event.event_date)).days
             score = sum(idf[t] for t in overlap) + 0.5 / (1 + max(age, 0))
@@ -406,7 +359,6 @@ class LongTermMemory:
         scored.sort(key=lambda s: (s[0], s[1]), reverse=True)
         return [s[2] for s in scored[:k]]
 
-    # ----- context for the prompt -----------------------------------------
 
     def build_context(self, employee_id: str, query: str, today: date, k: int = 3,
                       strategy: str = "relevance") -> str:
@@ -434,7 +386,6 @@ class LongTermMemory:
         parts.append("Say 'forget my <preference>' or 'forget everything' to remove them.")
         return " ".join(parts)
 
-    # ----- internal --------------------------------------------------------
 
     def _audit(self, employee_id: str, key: str, action: str, today: date) -> None:
         # No values here on purpose (privacy rule).
