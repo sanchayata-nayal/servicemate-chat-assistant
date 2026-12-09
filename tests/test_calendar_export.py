@@ -1,4 +1,3 @@
-
 from datetime import (
     datetime,
     timezone,
@@ -52,9 +51,7 @@ from scripts.demo_va06 import (
 )
 
 
-# ==========================================
-# COMMON TEST FIXTURES
-# ==========================================
+# Common test fixtures
 
 @pytest.fixture
 def db_path(tmp_path):
@@ -158,9 +155,7 @@ def read_event(file_path):
     return calendar, events[0]
 
 
-# ==========================================
 # TEST 1: IST to UTC conversion
-# ==========================================
 
 def test_ist_to_utc_conversion():
 
@@ -176,9 +171,7 @@ def test_ist_to_utc_conversion():
     )
 
 
-# ==========================================
 # TEST 2: Stable calendar UID
-# ==========================================
 
 def test_stable_calendar_uid():
 
@@ -193,9 +186,7 @@ def test_stable_calendar_uid():
     )
 
 
-# ==========================================
 # TEST 3: Unsafe filename rejected
-# ==========================================
 
 def test_unsafe_filename_rejected():
 
@@ -206,9 +197,7 @@ def test_unsafe_filename_rejected():
         )
 
 
-# ==========================================
 # TEST 4: Valid calendar structure
-# ==========================================
 
 def test_valid_calendar_structure(
     successful_booking,
@@ -247,9 +236,7 @@ def test_valid_calendar_structure(
     ) == "CONFIRMED"
 
 
-# ==========================================
 # TEST 5: Correct event start and end
-# ==========================================
 
 def test_correct_event_times(
     successful_booking,
@@ -293,9 +280,7 @@ def test_correct_event_times(
     )
 
 
-# ==========================================
 # TEST 6: Successful file generation
-# ==========================================
 
 def test_successful_calendar_export(
     successful_booking,
@@ -330,9 +315,7 @@ def test_successful_calendar_export(
     )
 
 
-# ==========================================
 # TEST 7: Correct room and booking details
-# ==========================================
 
 def test_calendar_uses_database_details(
     successful_booking,
@@ -373,9 +356,7 @@ def test_calendar_uses_database_details(
     )
 
 
-# ==========================================
 # TEST 8: Repeated export remains stable
-# ==========================================
 
 def test_repeated_export_same_file_and_uid(
     successful_booking,
@@ -416,9 +397,7 @@ def test_repeated_export_same_file_and_uid(
     )
 
 
-# ==========================================
 # TEST 9: Failed booking cannot export
-# ==========================================
 
 def test_failed_booking_no_export(
     approved_booking,
@@ -461,9 +440,7 @@ def test_failed_booking_no_export(
         )
 
 
-# ==========================================
 # TEST 10: Fake success without receipt
-# ==========================================
 
 def test_missing_receipt_no_export(
     approved_booking,
@@ -503,9 +480,7 @@ def test_missing_receipt_no_export(
     )
 
 
-# ==========================================
 # TEST 11: Unauthorized employee
-# ==========================================
 
 def test_unauthorized_employee_no_export(
     successful_booking,
@@ -542,9 +517,7 @@ def test_unauthorized_employee_no_export(
     )
 
 
-# ==========================================
 # TEST 12: Cancelled booking cannot export
-# ==========================================
 
 def test_cancelled_booking_no_export(
     successful_booking,
@@ -595,9 +568,7 @@ def test_cancelled_booking_no_export(
     )
 
 
-# ==========================================
 # TEST 13: Changed booking ID rejected
-# ==========================================
 
 def test_mismatched_booking_id_rejected(
     successful_booking,
@@ -640,9 +611,7 @@ def test_mismatched_booking_id_rejected(
     )
 
 
-# ==========================================
 # TEST 14: Filesystem failure
-# ==========================================
 
 def test_filesystem_failure(
     successful_booking,
@@ -682,9 +651,7 @@ def test_filesystem_failure(
     )
 
 
-# ==========================================
 # TEST 15: Database remains unchanged
-# ==========================================
 
 def test_calendar_export_is_database_read_only(
     successful_booking,
@@ -727,9 +694,7 @@ def test_calendar_export_is_database_read_only(
     assert before == after
 
 
-# ==========================================
 # TEST 16: VA06 reconciled booking export
-# ==========================================
 
 def test_reconciled_booking_calendar_export(
     approved_booking,

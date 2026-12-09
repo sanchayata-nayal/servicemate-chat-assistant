@@ -1,4 +1,3 @@
-
 from datetime import date, time, datetime, timedelta
 from enum import Enum
 from typing import Any
@@ -15,9 +14,6 @@ from pydantic import (
 
 from servicemate.office_policy import slot_problem
 
-# ==========================================
-# STANDARD TOOL RESULT STATUSES
-# ==========================================
 
 class ToolStatus(str, Enum):
 
@@ -30,10 +26,6 @@ class ToolStatus(str, Enum):
     UNCERTAIN = "UNCERTAIN"
 
 
-# ==========================================
-# COMMON INPUT CONFIGURATION
-# ==========================================
-
 class StrictInput(BaseModel):
 
     model_config = ConfigDict(
@@ -43,18 +35,10 @@ class StrictInput(BaseModel):
     )
 
 
-# ==========================================
-# TRUSTED EMPLOYEE SESSION
-# ==========================================
-
 class SessionContext(StrictInput):
 
     employee_id: str = Field(min_length=1)
 
-
-# ==========================================
-# VA02 - ROOM AVAILABILITY INPUT
-# ==========================================
 
 class AvailabilityInput(StrictInput):
 
@@ -171,10 +155,6 @@ class AvailabilityInput(StrictInput):
         return end.time()
 
 
-# ==========================================
-# VA03 - ROOM BOOKING INPUT
-# ==========================================
-
 class BookingInput(AvailabilityInput):
 
     room_name: str = Field(min_length=1)
@@ -182,20 +162,12 @@ class BookingInput(AvailabilityInput):
     action_id: UUID
 
 
-# ==========================================
-# VA04 - CANCELLATION INPUT
-# ==========================================
-
 class CancellationInput(StrictInput):
 
     booking_id: str = Field(min_length=1)
 
     action_id: UUID
 
-
-# ==========================================
-# VA04 - MAINTENANCE TICKET INPUT
-# ==========================================
 
 class MaintenanceInput(StrictInput):
 
@@ -209,10 +181,6 @@ class MaintenanceInput(StrictInput):
     action_id: UUID
 
 
-# ==========================================
-# TRUSTED APPROVAL CONTRACT
-# ==========================================
-
 class ApprovedAction(StrictInput):
 
     action_id: UUID
@@ -225,10 +193,6 @@ class ApprovedAction(StrictInput):
         pattern=r"^[0-9a-f]{64}$"
     )
 
-
-# ==========================================
-# STANDARD TOOL OUTPUT
-# ==========================================
 
 class ToolResult(BaseModel):
 

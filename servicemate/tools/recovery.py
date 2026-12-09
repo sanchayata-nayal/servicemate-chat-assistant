@@ -1,4 +1,3 @@
-
 import sqlite3
 import hmac
 
@@ -29,10 +28,6 @@ RECEIPT_RESULT_COLUMN = "result_json"
 BOOKING_TOOL_NAME = "book_room"
 
 
-# ==========================================
-# VA06 - LOST RESPONSE SIMULATION
-# ==========================================
-
 class LostResponseAfterCommit(Exception):
     pass
 
@@ -52,10 +47,6 @@ def simulate_lost_response(operation):
     return result
 
 
-# ==========================================
-# VA06 - UNCERTAIN RESULT
-# ==========================================
-
 def uncertain_result(action_id, reason):
 
     return ToolResult(
@@ -73,10 +64,6 @@ def uncertain_result(action_id, reason):
         }
     )
 
-
-# ==========================================
-# VA06 - RECEIPT RECONCILIATION
-# ==========================================
 
 def reconcile_booking(
     request,
@@ -326,10 +313,6 @@ def reconcile_booking(
             conn.close()
 
 
-# ==========================================
-# VA06 - CONFLICT HANDLING
-# ==========================================
-
 def handle_booking_conflict(result, action_id):
 
     if result.status != ToolStatus.CONFLICT:
@@ -358,10 +341,6 @@ def handle_booking_conflict(result, action_id):
         }
     )
 
-
-# ==========================================
-# VA06 - RECOVERY CONTROLLER
-# ==========================================
 
 class RecoveryController:
 

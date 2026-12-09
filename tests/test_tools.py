@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta
 from uuid import uuid4
 from zoneinfo import ZoneInfo
@@ -26,9 +25,7 @@ from servicemate.tools.availability import (
 )
 
 
-# --------------------------------------
-# FIXTURES
-# --------------------------------------
+# Fixtures
 
 @pytest.fixture
 def test_db(tmp_path):
@@ -102,9 +99,7 @@ def room_names(result):
     ]
 
 
-# --------------------------------------
-# VA01: PYDANTIC CONTRACT TESTS
-# --------------------------------------
+# Pydantic contract tests
 
 def test_valid_input(valid_request):
 
@@ -197,9 +192,7 @@ def test_invalid_maintenance_issue():
         )
 
 
-# --------------------------------------
-# VA02: AVAILABILITY TESTS
-# --------------------------------------
+# Availability tests
 
 def test_available_rooms(
     test_db,

@@ -1,4 +1,3 @@
-
 import random
 import time
 
@@ -13,10 +12,6 @@ from servicemate.schemas.actions import (
     ToolStatus
 )
 
-
-# ==========================================
-# VA05 - FAILURE INJECTION
-# ==========================================
 
 class FailureInjector:
 
@@ -105,10 +100,6 @@ class FailureInjector:
         }
 
 
-# ==========================================
-# VA05 - WORKFLOW STATE
-# ==========================================
-
 @dataclass
 class WorkflowState:
 
@@ -170,10 +161,6 @@ class WorkflowState:
                 [dict(event) for event in self.trace]
         }
 
-
-# ==========================================
-# VA05 - RELIABILITY CONTROLLER
-# ==========================================
 
 class ReliabilityController:
 

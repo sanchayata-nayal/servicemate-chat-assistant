@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid4
@@ -31,9 +30,7 @@ from servicemate.tools.reliability import (
 )
 
 
-# ==========================================
-# COMMON TEST HELPERS
-# ==========================================
+# Common test helpers
 
 def success():
 
@@ -132,9 +129,7 @@ def database_counts(db_path):
         conn.close()
 
 
-# ==========================================
-# FAILURE INJECTION TESTS
-# ==========================================
+# Failure injection tests
 
 # TEST 1: Invalid failure probability
 def test_invalid_failure_probability():
@@ -258,9 +253,7 @@ def test_scripted_failure_sequence():
     assert injector.injected_failures == 2
 
 
-# ==========================================
-# RETRY AND CIRCUIT BREAKER TESTS
-# ==========================================
+# Retry and circuit breaker tests
 
 # TEST 7: Immediate success
 def test_immediate_success():
@@ -525,9 +518,7 @@ def test_real_backend_temporary_failure():
     )
 
 
-# ==========================================
-# ACTUAL SQLITE INTEGRATION TESTS
-# ==========================================
+# Actual SQLite integration tests
 
 # TEST 15: Recovery creates exactly one booking
 def test_booking_recovery_and_replay(

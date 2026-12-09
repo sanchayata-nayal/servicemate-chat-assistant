@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from uuid import uuid4
@@ -42,9 +41,7 @@ from servicemate.tools.availability import (
 )
 
 
-# ==========================================
-# TEST FIXTURES
-# ==========================================
+# Test fixtures
 
 @pytest.fixture
 def db_path(tmp_path):
@@ -163,9 +160,7 @@ def make_ticket():
     )
 
 
-# ==========================================
-# CANCELLATION TESTS
-# ==========================================
+# Cancellation tests
 
 # TEST 1: Owner cancellation
 def test_owner_cancellation(
@@ -388,9 +383,7 @@ def test_cancelled_room_available(
     assert after.data["count"] == 1
 
 
-# ==========================================
-# MAINTENANCE TESTS
-# ==========================================
+# Maintenance tests
 
 # TEST 9: Valid maintenance ticket
 def test_create_maintenance_ticket(
@@ -632,9 +625,7 @@ def test_concurrent_maintenance_replay(
     ) == 1
 
 
-# ==========================================
-# ATOMIC TRANSACTION TESTS
-# ==========================================
+# Atomic transaction tests
 
 # TEST 17: Cancellation rollback
 def test_cancellation_rollback(

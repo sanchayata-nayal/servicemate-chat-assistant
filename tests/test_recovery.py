@@ -1,4 +1,3 @@
-
 from uuid import uuid4
 
 import pytest
@@ -42,9 +41,7 @@ from scripts.demo_va06 import (
 )
 
 
-# ==========================================
-# COMMON TEST FIXTURES
-# ==========================================
+# Common test fixtures
 
 @pytest.fixture
 def db_path(tmp_path):
@@ -112,9 +109,7 @@ def counts(db_path):
     )
 
 
-# ==========================================
 # TEST 1: Lost response simulation
-# ==========================================
 
 def test_lost_response_after_success():
 
@@ -136,9 +131,7 @@ def test_lost_response_after_success():
     assert len(calls) == 1
 
 
-# ==========================================
 # TEST 2: Conflict is not a lost response
-# ==========================================
 
 def test_conflict_not_simulated_as_lost_response():
 
@@ -154,9 +147,7 @@ def test_conflict_not_simulated_as_lost_response():
     assert result.status == ToolStatus.CONFLICT
 
 
-# ==========================================
 # TEST 3: Fresh proposal required
-# ==========================================
 
 def test_conflict_requires_fresh_confirmation():
 
@@ -191,9 +182,7 @@ def test_conflict_requires_fresh_confirmation():
     ] == "CHECK_AVAILABILITY"
 
 
-# ==========================================
 # TEST 4: Normal booking remains successful
-# ==========================================
 
 def test_normal_booking(
     db_path,
@@ -227,9 +216,7 @@ def test_normal_booking(
     ] == "BOOKING_SUCCESS"
 
 
-# ==========================================
 # TEST 5: Real conflict creates no new rows
-# ==========================================
 
 def test_booking_conflict_zero_new_writes(
     db_path,
@@ -292,9 +279,7 @@ def test_booking_conflict_zero_new_writes(
     )
 
 
-# ==========================================
 # TEST 6: Lost response is reconciled
-# ==========================================
 
 def test_lost_response_reconciles_one_booking(
     db_path,
@@ -353,9 +338,7 @@ def test_lost_response_reconciles_one_booking(
     )
 
 
-# ==========================================
 # TEST 7: Reconciliation is read-only
-# ==========================================
 
 def test_reconciliation_is_read_only(
     db_path,
@@ -425,9 +408,7 @@ def test_reconciliation_is_read_only(
     assert counts(db_path) == (1, 1)
 
 
-# ==========================================
 # TEST 8: Missing receipt
-# ==========================================
 
 def test_missing_receipt_returns_uncertain(
     db_path,
@@ -457,9 +438,7 @@ def test_missing_receipt_returns_uncertain(
     assert counts(db_path) == (0, 0)
 
 
-# ==========================================
 # TEST 9: Unauthorized employee
-# ==========================================
 
 def test_other_employee_cannot_reconcile(
     db_path,
@@ -499,9 +478,7 @@ def test_other_employee_cannot_reconcile(
     assert counts(db_path) == (1, 1)
 
 
-# ==========================================
 # TEST 10: Incorrect approved hash
-# ==========================================
 
 def test_changed_payload_hash_rejected(
     db_path,
@@ -538,9 +515,7 @@ def test_changed_payload_hash_rejected(
     assert counts(db_path) == (1, 1)
 
 
-# ==========================================
 # TEST 11: Corrupted receipt
-# ==========================================
 
 def test_corrupted_receipt_returns_uncertain(
     db_path,
@@ -599,9 +574,7 @@ def test_corrupted_receipt_returns_uncertain(
     assert counts(db_path) == (1, 1)
 
 
-# ==========================================
 # TEST 12: Cannot verify committed write
-# ==========================================
 
 def test_unavailable_reconciliation_no_retry(
     db_path,
