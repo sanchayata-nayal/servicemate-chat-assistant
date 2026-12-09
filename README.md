@@ -3,20 +3,33 @@
 
 ServiceMate is an office facilities assistant for AIMLCZG521 Conversational AI Assignment 1. It uses a synthetic Tower B fixture, SQLite, and a LangGraph conversation workflow. It confirms bookings, cancellations and tickets before writing.
 
-## Start on Windows
+## Quick start in Streamlit
+
+Run from the repository folder with Python 3.12. On Windows PowerShell:
 
 ```powershell
 python -m venv .venv
 $sm = ".\.venv\Scripts\python.exe"
 & $sm -m pip install -r requirements.txt
-& $sm -m pytest -q
-& $sm main.py --provider mock --mode fixed --failure-mode off
 & $sm -m streamlit run app.py
+```
+
+On Linux, including a Prayogshala terminal:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
 The app starts without API credentials. To call real models, use the names in [.env.example](.env.example) in a local, ignored `.env` and select `--provider gemini` or `--provider cloudflare` in the CLI. The CLI and Streamlit use the same service as the evaluator. An empty office database path is initialized from the supplied CSVs.
 
 In the browser, select **Continue with SSO** and choose a fictional profile to try the demo. Type in **Assistant**, use **Book a room** to find and choose a room, or use **Report a problem**. Review the approval card before making a change. Open **Bookings & tickets** to view upcoming, past and cancelled bookings or your tickets. Search and resume conversations from the chat history rail. **My account** contains saved memory, settings and sign-out.
+
+## CLI and tests
+
+On Windows, use `& $sm main.py --provider mock --mode fixed --failure-mode off` for the CLI and `& $sm -m pytest -q` for the tests. In an activated Linux environment, use `python` in place of `& $sm`.
 
 ### Optional company SSO
 
@@ -43,4 +56,4 @@ Map each provider’s issued `iss` and `sub` claims to the corresponding employe
 - **Vamsi** worked on the office tools, safe writes, V04 recovery and calendar export.
 - **Aishwarya** worked on checkpoints, employee memory, Streamlit and report coordination.
 
-[Run guide](docs/reproducibility.md), [design notes](docs/design.md), [verification results](docs/verification.md)
+[Run guide](docs/reproducibility.md), [design notes](docs/design.md), [verification results](docs/verification.md), [original evidence](logs/README.md)
