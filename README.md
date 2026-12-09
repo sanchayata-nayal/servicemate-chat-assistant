@@ -38,9 +38,9 @@ Map each provider’s issued `iss` and `sub` claims to the corresponding employe
 
 ## Team responsibilities and evidence
 
-- **Sanchayata** — model adapters, prompts, validation, LangGraph, CLI and shared integration.
-- **Nischal** — seed data, shared SQLite schema, evaluator and metrics.
-- **Vamsi** — office tools, safe writes, V04 recovery and calendar export.
-- **Aishwarya** — checkpoints, employee memory, Streamlit and report coordination.
+- **Sanchayata** worked on the model adapters, prompts, validation, LangGraph, CLI and shared integration.
+- **Nischal** worked on the seed data, SQLite schema, evaluator and metrics.
+- **Vamsi** worked on the office tools, safe writes, V04 recovery and calendar export.
+- **Aishwarya** worked on checkpoints, employee memory, Streamlit and report coordination.
 
-[Walkthrough and commands](docs/reproducibility.md) · [Design and task explanations](docs/design.md) · [Verification and open submission checks](docs/verification.md)
+[Run guide](docs/reproducibility.md), [design notes](docs/design.md), [verification results](docs/verification.md)

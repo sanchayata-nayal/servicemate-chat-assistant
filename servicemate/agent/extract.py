@@ -24,24 +24,26 @@ def parse_reply(text):
 
 
 def extract_turn(model, text, today, *, prompt_version="v1", max_output_tokens=1200, reasoning=None,
-                 logger=None, case_id=None, session_id=None, attempts=2):
+                 logger=None, case_id=None, session_id=None, attempts=2, prior_dialogue=""):
     system = (PROMPTS / f"system_{prompt_version}.txt").read_text(encoding="utf-8")
     payload = f"Session date (IST): {today.isoformat()}\nEmployee message:\n{text}"
+    history = f"Earlier conversation:\n{prior_dialogue}\n\n" if prior_dialogue else ""
     system_tokens = count_tokens(system)
     message_tokens = count_tokens(payload)
+    history_tokens = count_tokens(history)
     repair_tokens = count_tokens(_REPAIR) if attempts > 1 else 0
-    estimate = system_tokens + message_tokens + repair_tokens + max_output_tokens
+    estimate = system_tokens + history_tokens + message_tokens + repair_tokens + max_output_tokens
     if logger:
         logger.write(
             "context_budget", case_id=case_id, session_id=session_id, limit=CONTEXT_LIMIT,
-            system_tokens=system_tokens, current_turn=message_tokens,
+            system_tokens=system_tokens, current_turn=message_tokens, history_tokens=history_tokens,
             reply_reserve=max_output_tokens, repair_reserve=repair_tokens,
             outcome="accepted" if estimate <= CONTEXT_LIMIT else "over_budget",
         )
     if estimate > CONTEXT_LIMIT:
         return None, "context_budget"
     request = ModelRequest(
-        system, payload,
+        system, history + payload,
         prompt_version=prompt_version, max_output_tokens=max_output_tokens, reasoning=reasoning,
     )
     last_error = None

@@ -1,6 +1,6 @@
 # ServiceMate conversation design
 
-Group 111, Variant V04, NandiTech Tower B. The assistant can find and book a room, cancel the current employee's booking, or report a maintenance issue. The demo uses fictional employee IDs. The employee selector or CLI argument represents the trusted identity in this assignment, so a production deployment would replace it with authentication.
+Group 111, Variant V04, NandiTech Tower B. The assistant can find and book a room, cancel the current employee's booking, or report a maintenance issue. The demo and CLI use fictional employee IDs. Streamlit can also map verified company SSO identities to employee records.
 
 ## Where the pieces meet
 
@@ -61,17 +61,17 @@ Read agent/router.py, service.py and agent/graph.py. Start with the policy route
 
 A proposal contains the employee's thread, tool kind, canonical payload and a UUID created before the graph pauses. The approval node accepts a small set of explicit answers. Text that changes the request goes back through extraction and proposal generation with a fresh action ID. A decline clears the proposal. Streamlit's cancellation shortcut also opens a proposal.
 
-The write receives the trusted SessionContext, records approval with Vamsi's payload hash, and rechecks constraints in the write transaction. SQLite stores an action receipt. This lets same-action replay return the existing outcome and prevents a second booking from winning the same slot. If the booking response is lost, RecoveryController verifies the existing receipt and row before success is reported. Room capacity is also saved as the booking's attendee count in the shared schema.
+The write uses the trusted session, records a hash of the approved payload and rechecks booking constraints in the transaction. SQLite stores a receipt so a replay returns the existing outcome. If the response is lost, the recovery controller checks the receipt and the booking row before reporting success. The booking stores the approved attendee count.
 
 ### M06 · Compare fixed and ReAct using the same tools
 
 The fixed workflow can make one predefined second lookup. ReAct reads the result and chooses the next room search allowed by the employee's stated preferences. The search is capped at three tool steps. The error, stop and approval rules are application code. A conflict after approval can produce a proposal for a different room only when the employee permitted an alternative. The new payload gets a new ID and a new yes.
 
-ToolRunner wraps Vamsi's ReliabilityController. In random mode the injection probability is 20%. Scripted cases exercise specific attempts. The workflow snapshot retains the per-tool failure streak, open circuits, and fault position through an approval restart. The transient failure retry waits live. The evaluator skips the wait unless asked to reproduce real delays. A circuit that opens after three failures blocks further calls to that tool in the same workflow. Changing the room is a business response to conflict, which is different from retrying a transient failure.
+`ToolRunner` wraps the reliability controller. Random mode injects failures with a 20% probability. Scripted cases fail on specific attempts. The workflow snapshot preserves the per-tool failure streak and open circuits through restart. The app waits between retries, and the evaluator waits when run with `--real-sleep`. After three failures, the circuit blocks further calls to that tool in the same workflow.
 
 ### M07 · Measure prompting and one settings change
 
-The prompt files share the same output contract. V1 supplies instructions. V2 adds examples for missing details, implicit booking, combined requests and time ranges. The experiment uses the same frozen turns and compares valid output, intent lists and explicitly annotated slots. The max-output-token trial changes only that cap and retains the baseline case. Keep provider errors visible when interpreting the numbers.
+The prompt files share an output contract. V1 uses instructions. V2 adds examples for missing details, implicit booking, combined requests and time ranges. The paired trials score the same frozen inputs for valid output, intent and explicit slots. The output-cap experiment repeats each input at both limits.
 
 ### M08 · Show outcomes and the full lifecycle
 

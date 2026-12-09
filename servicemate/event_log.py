@@ -1,19 +1,7 @@
-"""Structured, append-only event log for every LLM call and tool call (N06).
+"""Append-only JSONL events for model calls, tools and evaluation.
 
-One JSON object per line (JSONL) under logs/. Every number in the report
-must be traceable to a line in this file, so each event carries:
-
-    seq, ts, run_id, case_id, session_id, event, component, name,
-    settings, latency_ms, input_tokens, output_tokens, outcome, error_code, data
-
-Integrity: each line stores prev_hash = sha256(previous raw line). Editing,
-deleting or reordering any line breaks the chain, and verify_log() reports
-the first broken line. This is how we show the final log is unedited.
-
-Privacy: API keys/tokens, e-mail addresses, phone numbers and memory /
-preference values are redacted before anything is written.
-
-Usage (shared by Mimi's agent, Vamsi's tools and the evaluator):
+Each event stores the previous line's SHA-256 hash. Use verify_log() to
+check the chain. Credentials and personal data are redacted before writing.
 
     log = EventLogger("logs/run.jsonl", run_id="R001")
     log.llm_call(name="gemini-...", settings={"temperature": 0}, latency_ms=812,
@@ -135,7 +123,6 @@ class EventLogger:
             self._prev = _sha(line)
         return record
 
-    # ---- convenience wrappers -------------------------------------------
     def llm_call(self, *, name, settings=None, latency_ms=None, input_tokens=None,
                  output_tokens=None, outcome="ok", error_code=None, case_id=None,
                  session_id=None, component="agent", purpose=None, data=None):

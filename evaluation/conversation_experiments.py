@@ -44,37 +44,60 @@ def normalized(value):
     return value
 
 
+def extract_and_score(case, model, logger, version, cap, session_id):
+    cid = case["case_id"]
+    turn, error = extract_turn(
+        model, case["turns"][0]["user"], date.fromisoformat(case["session_date"]),
+        prompt_version=version, max_output_tokens=cap,
+        reasoning="low" if model.provider != "mock" else None, attempts=1,
+        logger=logger, case_id=cid, session_id=session_id,
+    )
+    items = turn.requests if turn else []
+    expected_intents = [intent for intent, _ in LABELS[cid]]
+    actual_intents = [item.intent for item in items]
+    mismatches, num_slots = [], 0
+    for i, (_, slots) in enumerate(LABELS[cid]):
+        for slot, want in slots.items():
+            num_slots += 1
+            got = getattr(items[i], slot) if i < len(items) else None
+            if normalized(want) != normalized(got):
+                mismatches.append({"index": i, "slot": slot, "expected": want, "actual": got})
+    expected_missing = case["turns"][0]["expect"].get("ask_for", [])
+    actual_missing = items[0].missing_slots() if items else []
+    intent_match = actual_intents == expected_intents
+    passed = bool(turn) and intent_match and not mismatches and set(expected_missing) <= set(actual_missing)
+    outcome = "PASS" if passed else "FAIL"
+    logger.write("extraction_result", case_id=cid, session_id=session_id, category=case["category"],
+                 outcome=outcome,
+                 data={"valid": bool(turn), "error": error, "intent_match": intent_match,
+                       "intents": actual_intents, "slots": num_slots, "mismatches": mismatches,
+                       "missing_expected": expected_missing, "missing_actual": actual_missing})
+    print(f"{logger.run_id} {session_id}: {outcome}", flush=True)
+
+
 def prompt_trial(cases, model, run_id, version, cap=1200):
     logger = EventLogger(Path("logs") / f"{run_id}.jsonl", run_id=run_id)
     logger.write("run_start", suite="prompt_extraction", settings={"version": version, "cap": cap})
     for case in cases:
-        cid = case["case_id"]
-        turn, error = extract_turn(
-            model, case["turns"][0]["user"], date.fromisoformat(case["session_date"]),
-            prompt_version=version, max_output_tokens=cap,
-            reasoning="low" if model.provider != "mock" else None, attempts=1,
-            logger=logger, case_id=cid, session_id=cid,
-        )
-        items = turn.requests if turn else []
-        expected_intents = [intent for intent, _ in LABELS[cid]]
-        actual_intents = [item.intent for item in items]
-        mismatches, num_slots = [], 0
-        for i, (_, slots) in enumerate(LABELS[cid]):
-            for slot, want in slots.items():
-                num_slots += 1
-                got = getattr(items[i], slot) if i < len(items) else None
-                if normalized(want) != normalized(got):
-                    mismatches.append({"index": i, "slot": slot, "expected": want, "actual": got})
-        expected_missing = case["turns"][0]["expect"].get("ask_for", [])
-        actual_missing = items[0].missing_slots() if items else []
-        passed = bool(turn) and actual_intents == expected_intents and not mismatches and set(expected_missing) <= set(actual_missing)
-        logger.write("extraction_result", case_id=cid, session_id=cid, category=case["category"],
-                     outcome="PASS" if passed else "FAIL",
-                     data={"valid": bool(turn), "error": error, "intent_match": actual_intents == expected_intents,
-                           "intents": actual_intents, "slots": num_slots, "mismatches": mismatches,
-                           "missing_expected": expected_missing, "missing_actual": actual_missing})
-        print(f"{run_id} {cid}: {'PASS' if passed else 'FAIL'}", flush=True)
+        extract_and_score(case, model, logger, version, cap, case["case_id"])
     logger.write("run_end", cases=len(cases))
+
+
+def compare_caps(cases, model, log_path, repeats):
+    with log_path.open("x", encoding="utf-8"):
+        pass
+    logger = EventLogger(log_path, run_id=log_path.stem)
+    caps = (160, 1200)
+    logger.write("run_start", suite="paired_output_caps", settings={
+        "model": model.model_id, "version": "v2", "reasoning": "low", "caps": caps, "repeats": repeats,
+    })
+    for repeat in range(repeats):
+        for index, case in enumerate(cases):
+            order = caps if (repeat + index) % 2 == 0 else caps[::-1]
+            for cap in order:
+                session_id = f"{case['case_id']}-r{repeat + 1}-{cap}"
+                extract_and_score(case, model, logger, "v2", cap, session_id)
+    logger.write("run_end", trials=len(cases) * repeats * len(caps))
 
 
 def policy_trial(provider, run_id, direct, temp, model_id):
@@ -109,13 +132,23 @@ def main():
     parser.add_argument("--provider", choices=["gemini", "cloudflare", "mock"], required=True)
     parser.add_argument("--model-id", help="Override the configured model for an explicitly recorded trial.")
     parser.add_argument("--run-prefix", required=True)
-    parser.add_argument("--sections", choices=["prompt", "models", "policy", "all"], default="all")
+    parser.add_argument("--sections", choices=["prompt", "models", "policy", "caps", "all"], default="all")
+    parser.add_argument("--cap-repeats", type=int, default=3, help="rounds for the paired output-cap experiment")
+    parser.add_argument("--cap-log-dir", type=Path, default=Path("logs"))
     args = parser.parse_args()
     prefix = f"{args.run_prefix}-{args.provider}"
     if not prefix.replace("-", "").isalnum() or list(Path("logs").glob(f"{prefix}-*.jsonl")):
         parser.error("Use a new run prefix containing only letters, digits and hyphens.")
     if args.provider == "gemini":
         os.environ.setdefault("SERVICEMATE_GEMINI_INTERVAL_SECONDS", "13")
+    if args.sections == "caps":
+        if args.provider == "mock" or args.cap_repeats < 1:
+            parser.error("The cap experiment needs a hosted model and at least one round.")
+        model = build_model(model_config(args.provider, args.model_id))
+        cases = [c for c in evaluator.load_plan()["cases"] if c["case_id"] in LABELS]
+        args.cap_log_dir.mkdir(parents=True, exist_ok=True)
+        compare_caps(cases, model, args.cap_log_dir / f"{prefix}-caps.jsonl", args.cap_repeats)
+        return
     if args.sections in {"prompt", "all"}:
         model = LocalModel() if args.provider == "mock" else build_model(model_config(args.provider, args.model_id))
         cases = [c for c in evaluator.load_plan()["cases"] if c["case_id"] in LABELS]

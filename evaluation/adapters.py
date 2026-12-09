@@ -1,13 +1,10 @@
 """Adapters connect the evaluator to the system under test.
 
-1. ScriptedToolAdapter ("tools") - runs each case's scripted_actions directly
-   against Vamsi's tools through the V04 ReliabilityController. No LLM. It
-   checks the tool layer, confirmation, duplicate safety, V04 retries and
-   database end states, and produces an honest templated reply.
+1. ScriptedToolAdapter ("tools") exercises tool calls, confirmation, retries
+   and database assertions directly through the V04 reliability controller.
 
-2. Agent adapters - Mimi's conversation service plugs in here so the same
-   cases run end to end through the same service as the UI. Any class with
-   this shape works (pass it as --adapter package.module:ClassName):
+2. Agent adapters run cases through the same conversation service as the UI.
+   Pass an adapter class as --adapter package.module:ClassName.
 
        class MyAgentAdapter:
            kind = "agent"
