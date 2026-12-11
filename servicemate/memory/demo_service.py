@@ -20,7 +20,7 @@ from langgraph.types import Command, interrupt
 from servicemate.memory.checkpoints import (
     open_checkpointer, pending_interrupt, scrub_employee_checkpoints, thread_config,
 )
-from servicemate.memory.long_term import PREFERENCE_KEYS, LongTermMemory, render_preference
+from servicemate.memory.long_term import NUMBER_WORDS, PREFERENCE_KEYS, LongTermMemory, render_preference
 from servicemate.office_policy import POLICY
 
 ROOMS = ["Kaveri", "Narmada", "Sahyadri", "Nilgiri", "Hampi", "Tungabhadra",
@@ -29,8 +29,6 @@ EQUIPMENT_WORDS = {"video conferencing": "vc", "video": "vc", "vc": "vc", "proje
                    "tv": "tv", "mic": "mic", "microphone": "mic"}
 MONTHS = {m: i for i, m in enumerate(
     ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
-NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
-                "nine": 9, "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20}
 OUT_OF_SCOPE = ("Sorry, I can only help with meeting rooms, your bookings and maintenance issues at "
                 "NandiTech Tower B.")
 NOTHING_PENDING = ("There's nothing waiting for a yes or no right now. You can ask me to book a room, "
@@ -81,8 +79,11 @@ def parse_booking(text: str, today: date) -> dict:
         out["booking_date"] = today.isoformat()
     if m := re.search(r"\b(20\d\d-\d\d-\d\d)\b", t):
         out["booking_date"] = m.group(1)
-    elif m := re.search(r"\b(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", t):
-        out["booking_date"] = date(today.year, MONTHS[m.group(2)], int(m.group(1))).isoformat()
+    elif m := re.search(
+        r"\b(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b(?:\s+(\d{4})\b)?", t
+    ):
+        day, month, year = m.groups()
+        out["booking_date"] = date(int(year) if year else today.year, MONTHS[month], int(day)).isoformat()
     if m := re.search(r"\b(\d{1,2}):(\d{2})\b", t):
         out["start_time"] = f"{int(m.group(1)):02d}:{m.group(2)}"
     elif m := re.search(r"\b(\d{1,2})\s*(am|pm)\b", t):

@@ -25,6 +25,8 @@ PREFERENCE_KEYS: dict[str, str] = {
     "preferred_start_time": "Preferred start time",
     "usual_duration": "Usual meeting length",
 }
+NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+                "nine": 9, "ten": 10, "twelve": 12, "fifteen": 15, "twenty": 20}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS memory_preferences (
@@ -114,21 +116,40 @@ def render_preference(key: str, value: str) -> str:
     return f"{label_for(key)}: {value}"
 
 def mention_patterns(key: str, value: str) -> list[re.Pattern]:
-    """Match labelled preferences and leave unrelated short numbers alone."""
+    """Match a value in preference context, including natural-language statements."""
     v = re.escape(value.strip())
-    patterns = [rf"{re.escape(label_for(key))}\s*:\s*{v}\b"]
-    if len(value.strip()) >= 3 and not value.strip().isdigit():
-        patterns.append(rf"\b{v}\b")
+    label = re.escape(label_for(key))
+    patterns = [rf"\b{label}(?:\s*:\s*|\s+(?:is(?: now)?|to)\s+)(?P<value>{v})\b"]
     if key == "preferred_floor":
         # "floor 3", "floor is now 3", "3rd floor"
-        patterns += [rf"\bfloor\b[^.\n\d]{{0,15}}\b{v}\b", rf"\b{v}(?:st|nd|rd|th)?\s+floor\b"]
+        patterns += [rf"\bfloor\b[^.\n\d]{{0,15}}\b(?P<value>{v})\b",
+                     rf"\b(?P<value>{v})(?:st|nd|rd|th)?\s+floor\b"]
+    elif key == "preferred_room":
+        patterns.append(rf"\b(?:prefer|like|love|favourite|favorite|usual room is)\b[^.?!\n]{{0,20}}?\b(?P<value>{v})\b")
+    elif key == "usual_group_size":
+        words = [word for word, number in NUMBER_WORDS.items() if str(number) == value.strip()]
+        size = "(?P<value>" + "|".join([v, *words]) + ")"
+        patterns += [
+            rf"\bteam (?:grew|has grown|is now|is|of)\s*(?:to\s*)?{size}\b",
+            rf"\b(?:usually|always|normally)\b[^.?!\n]{{0,40}}?\bfor {size} (?:people|persons|of us)\b",
+        ]
+    elif key == "equipment_needs":
+        equipment = r"(?:vc|video conferencing|video)" if value.casefold() in {"vc", "video conferencing"} else v
+        patterns += [
+            rf"\b(?:i|we) (?:always|usually) need (?:a )?(?P<value>{equipment})\b",
+            rf"\b(?:prefer|usually|always|normally)\b[^.?!\n]{{0,80}}?\b(?:with|has|need) (?P<value>{equipment})\b",
+        ]
     return [re.compile(p, re.IGNORECASE) for p in patterns]
 
 
 def scrub_text(text: str, patterns: list[re.Pattern]) -> tuple[str, int]:
+    def redact_value(match):
+        start, end = match.span("value")
+        return match.string[match.start():start] + "[forgotten]" + match.string[end:match.end()]
+
     hits = 0
     for pattern in patterns:
-        text, n = pattern.subn("[forgotten]", text)
+        text, n = pattern.subn(redact_value, text)
         hits += n
     return text, hits
 
@@ -291,14 +312,10 @@ class LongTermMemory:
                 )
                 report.summaries_scrubbed += 1
 
-        # Events are booking history, not preferences, so only *labelled* or
-        # floor-style mentions are scrubbed there (never a room name in a
-        # booking record).
-        labelled = [patterns[0]] + ([p for p in patterns[1:] if "floor" in p.pattern] if key == "preferred_floor" else [])
         for row in self.conn.execute(
             "SELECT event_id, text FROM memory_events WHERE employee_id = ?", (employee_id,)
         ).fetchall():
-            new, hits = scrub_text(row["text"], labelled)
+            new, hits = scrub_text(row["text"], patterns)
             if hits:
                 self.conn.execute("UPDATE memory_events SET text = ? WHERE event_id = ?", (new, row["event_id"]))
                 report.events_scrubbed += 1

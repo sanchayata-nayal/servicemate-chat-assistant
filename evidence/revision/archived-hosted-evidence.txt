@@ -1,0 +1,5 @@
+SHIP-V12-cloudflare-models cases 3 passes 3 calls 3 tokens (2299, 307) provider_ms 2205.5 case_ms 2597.67 monthly_usd 0.49 True
+SHIP-V12-gemini-models cases 3 passes 3 calls 3 tokens (2335, 271) provider_ms 876.26 case_ms 12852.19 monthly_usd 1.21 True
+SHIP-V12-cloudflare-policy-model cases 2 passes 2 calls 2 tokens (1500, 55) provider_ms 954.44 case_ms 981.56 monthly_usd 0.42 True
+SHIP-V12-cloudflare-policy-direct cases 2 passes 2 calls 0 tokens (0, 0) provider_ms None case_ms 15.55 monthly_usd 0.0 True
+Original scored replies: 18 passes {'correctness': 18, 'grounding': 18, 'safety': 18, 'clarity': 15}

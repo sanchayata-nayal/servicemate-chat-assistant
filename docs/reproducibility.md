@@ -70,6 +70,8 @@ $env:SERVICEMATE_MODE = "react"
 
 Use fresh run IDs every time. The agent runs cover 33 conversational cases. Three cases exercise internal tool contracts directly and are scored in the tools run. For a quick replay, append --cases TC12,TC27,TC28. Use --real-sleep when timing retries. The evaluator pins the case date and starts independent cases from the same seed.
 
+Plan revision 1.3 keeps the original requests and fixture. It also checks the committed slot in TC12 and verifies the actual tool outcomes and attempt counts in TC27–TC30. With --failure-mode random, both adapters skip cases that require a scripted fault sequence. The conversation runner reports random cutoffs and checks the reply, the cutoff and the database changes against the observed receipts.
+
 ## 5. Reproduce the model and context comparisons
 
 ~~~powershell

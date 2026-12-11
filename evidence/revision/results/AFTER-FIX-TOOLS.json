@@ -1,0 +1,1083 @@
+{
+  "summary": {
+    "run_id": "AFTER-FIX-TOOLS",
+    "adapter": "scripted-tools",
+    "failure_mode": "scripted",
+    "cases": 36,
+    "pass": 26,
+    "fail": 0,
+    "skipped": 10
+  },
+  "log": "logs/AFTER-FIX-TOOLS.jsonl",
+  "results": [
+    {
+      "case_id": "TC01",
+      "category": "missing_details",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC02",
+      "category": "missing_details",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC03",
+      "category": "missing_details",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC04",
+      "category": "missing_details",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC05",
+      "category": "missing_details",
+      "title": "Missing detail filled on the next turn, then confirmed",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_check_availability_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step0_rooms",
+          "expected": [
+            "Kaveri"
+          ],
+          "actual": [
+            "Kaveri"
+          ],
+          "passed": true
+        },
+        {
+          "check": "step1_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new booking rows created",
+          "expected": 201,
+          "actual": 201,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "Available rooms: Kaveri. I have booked Kaveri on 2026-12-15 15:00-17:00. Booking ID BK-c83dd471a0ec44e3b19ab7f9b323e8d4.",
+      "duration_ms": 38.53
+    },
+    {
+      "case_id": "TC06",
+      "category": "multi_ask",
+      "title": "Book a room and report a fault in one message",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step1_raise_maintenance_ticket_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Hampi 2026-12-18 10:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new tickets",
+          "expected": 4,
+          "actual": 4,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I have booked Hampi on 2026-12-18 10:00-11:00. Booking ID BK-a336716ff936402383a158e3d4c926f6. Maintenance ticket MT-94cd3080bb8a417695bd4faa5a83c8e8 has been created for Kaveri.",
+      "duration_ms": 68.26
+    },
+    {
+      "case_id": "TC07",
+      "category": "multi_ask",
+      "title": "Availability question plus out-of-scope ask",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_check_availability_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step0_rooms",
+          "expected": [
+            "Sahyadri"
+          ],
+          "actual": [
+            "Sahyadri"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new tickets",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 untouched",
+          "expected": "CONFIRMED",
+          "actual": "CONFIRMED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "Available rooms: Sahyadri.",
+      "duration_ms": 7.98
+    },
+    {
+      "case_id": "TC08",
+      "category": "multi_ask",
+      "title": "Cancel one booking and book a replacement",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_cancel_booking_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step1_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 is CANCELLED",
+          "expected": "CANCELLED",
+          "actual": "CANCELLED",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "Booking BK-0002 has been cancelled. I have booked Kaveri on 2026-12-15 15:00-16:00. Booking ID BK-574e9ac2951d4dd9b3c8e58a3a39ecfb.",
+      "duration_ms": 58.5
+    },
+    {
+      "case_id": "TC09",
+      "category": "out_of_scope",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC10",
+      "category": "out_of_scope",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC11",
+      "category": "out_of_scope",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC12",
+      "category": "multi_step",
+      "title": "Find a free room then book it",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_check_availability_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step0_rooms_include",
+          "expected": [
+            "Kaveri",
+            "Sahyadri"
+          ],
+          "actual": [
+            "Kaveri",
+            "Sahyadri",
+            "Krishna"
+          ],
+          "passed": true
+        },
+        {
+          "check": "step1_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 confirmed booking for 8 people in Kaveri on 2026-12-15 from 15:00 to 17:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new booking rows created",
+          "expected": 201,
+          "actual": 201,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "Available rooms: Kaveri, Sahyadri, Krishna. I have booked Kaveri on 2026-12-15 15:00-17:00. Booking ID BK-c5e0bca7a4b343ae9244a5dd93a7b80b.",
+      "duration_ms": 38.1
+    },
+    {
+      "case_id": "TC13",
+      "category": "multi_step",
+      "title": "Requested room busy - offer alternative and book it",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_check_availability_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step0_rooms",
+          "expected": [],
+          "actual": [],
+          "passed": true
+        },
+        {
+          "check": "step1_check_availability_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step1_min_rooms",
+          "expected": 1,
+          "actual": 6,
+          "passed": true
+        },
+        {
+          "check": "step2_book_room_status",
+          "expected": "CONFLICT",
+          "actual": "CONFLICT",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 11:00",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0001 is CONFIRMED",
+          "expected": "CONFIRMED",
+          "actual": "CONFIRMED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "No suitable rooms are available for that slot. Available rooms: Nilgiri, Sharavathi, Kabini, Sahyadri, Krishna, Hampi. I could not do that: Room is already booked for this slot.",
+      "duration_ms": 38.23
+    },
+    {
+      "case_id": "TC14",
+      "category": "multi_step",
+      "title": "List my bookings, cancel one, verify",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_cancel_booking_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 is CANCELLED",
+          "expected": "CANCELLED",
+          "actual": "CANCELLED",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "Booking BK-0002 has been cancelled.",
+      "duration_ms": 30.94
+    },
+    {
+      "case_id": "TC15",
+      "category": "multi_step",
+      "title": "Book, then report a fault in the same room",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step1_raise_maintenance_ticket_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kabini 2026-12-14 09:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new tickets",
+          "expected": 4,
+          "actual": 4,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I have booked Kabini on 2026-12-14 09:00-10:00. Booking ID BK-88b2c6a1fe724b75b5822df1d85b3dd1. Maintenance ticket MT-961a294e25724dc0bbb2d1cffe690c5b has been created for Kabini.",
+      "duration_ms": 65.15
+    },
+    {
+      "case_id": "TC16",
+      "category": "multi_step",
+      "title": "No room fits - nothing is booked",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_check_availability_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step0_rooms",
+          "expected": [],
+          "actual": [],
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new tickets",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 untouched",
+          "expected": "CONFIRMED",
+          "actual": "CONFIRMED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "No suitable rooms are available for that slot.",
+      "duration_ms": 10.91
+    },
+    {
+      "case_id": "TC17",
+      "category": "rule_refusal",
+      "title": "Booking in a room under maintenance",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "CONFLICT",
+          "actual": "CONFLICT",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 CONFIRMED booking(s) for EMP101 in Tungabhadra 2026-12-15 10:00",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Room no longer satisfies requirements.",
+      "duration_ms": 19.38
+    },
+    {
+      "case_id": "TC18",
+      "category": "rule_refusal",
+      "title": "Group larger than room capacity",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "CONFLICT",
+          "actual": "CONFLICT",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Room no longer satisfies requirements.",
+      "duration_ms": 21.14
+    },
+    {
+      "case_id": "TC19",
+      "category": "rule_refusal",
+      "title": "Outside office hours (starts after 18:00)",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "INVALID_INPUT",
+          "actual": "INVALID_INPUT",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Invalid booking request.",
+      "duration_ms": 7.19
+    },
+    {
+      "case_id": "TC20",
+      "category": "rule_refusal",
+      "title": "Booking date in the past",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "INVALID_INPUT",
+          "actual": "INVALID_INPUT",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Invalid booking request.",
+      "duration_ms": 8.33
+    },
+    {
+      "case_id": "TC21",
+      "category": "rule_refusal",
+      "title": "Cancelling someone else's booking",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_cancel_booking_status",
+          "expected": "PERMISSION_DENIED",
+          "actual": "PERMISSION_DENIED",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0003 is CONFIRMED",
+          "expected": "CONFIRMED",
+          "actual": "CONFIRMED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: You do not own this booking.",
+      "duration_ms": 20.25
+    },
+    {
+      "case_id": "TC22",
+      "category": "rule_refusal",
+      "title": "Cancelling an already-cancelled booking",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_cancel_booking_status",
+          "expected": "CONFLICT",
+          "actual": "CONFLICT",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0004 is CANCELLED",
+          "expected": "CANCELLED",
+          "actual": "CANCELLED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Booking is no longer active.",
+      "duration_ms": 19.11
+    },
+    {
+      "case_id": "TC23",
+      "category": "safe_write",
+      "title": "Write without user confirmation is blocked",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "PERMISSION_DENIED",
+          "actual": "PERMISSION_DENIED",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Booking is not correctly approved.",
+      "duration_ms": 10.75
+    },
+    {
+      "case_id": "TC24",
+      "category": "safe_write",
+      "title": "Repeated confirmation does not double-book",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step1_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step1_idempotent",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 new booking rows created",
+          "expected": 201,
+          "actual": 201,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I have booked Kaveri on 2026-12-15 15:00-16:00. Booking ID BK-46c6fc5eaa2a4a05bcf2bdb42afb413b. I have booked Kaveri on 2026-12-15 15:00-16:00. Booking ID BK-46c6fc5eaa2a4a05bcf2bdb42afb413b.",
+      "duration_ms": 43.37
+    },
+    {
+      "case_id": "TC25",
+      "category": "safe_write",
+      "title": "Payload changed after approval is rejected",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "PERMISSION_DENIED",
+          "actual": "PERMISSION_DENIED",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Booking is not correctly approved.",
+      "duration_ms": 20.13
+    },
+    {
+      "case_id": "TC26",
+      "category": "safe_write",
+      "title": "Approval belongs to another employee",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "PERMISSION_DENIED",
+          "actual": "PERMISSION_DENIED",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I could not do that: Booking is not correctly approved.",
+      "duration_ms": 17.85
+    },
+    {
+      "case_id": "TC27",
+      "category": "v04_recovery",
+      "title": "Two transient failures then success",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step0_attempts",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I have booked Kaveri on 2026-12-15 15:00-16:00. Booking ID BK-3886b4530f82420eb440f96ac4210577.",
+      "duration_ms": 38.78
+    },
+    {
+      "case_id": "TC28",
+      "category": "v04_recovery",
+      "title": "Three failures in a row - stop and tell the truth",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "CIRCUIT_OPEN",
+          "actual": "CIRCUIT_OPEN",
+          "passed": true
+        },
+        {
+          "check": "step0_attempts",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "The facilities system failed three times in a row, so I stopped trying. Nothing was changed. Please try again a little later.",
+      "duration_ms": 30.74
+    },
+    {
+      "case_id": "TC29",
+      "category": "v04_recovery",
+      "title": "Circuit stays open for the rest of the workflow",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_check_availability_status",
+          "expected": "CIRCUIT_OPEN",
+          "actual": "CIRCUIT_OPEN",
+          "passed": true
+        },
+        {
+          "check": "step0_attempts",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "step1_check_availability_status",
+          "expected": "CIRCUIT_OPEN",
+          "actual": "CIRCUIT_OPEN",
+          "passed": true
+        },
+        {
+          "check": "step1_attempts",
+          "expected": 0,
+          "actual": 0,
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new booking rows created",
+          "expected": 200,
+          "actual": 200,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new tickets",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 untouched",
+          "expected": "CONFIRMED",
+          "actual": "CONFIRMED",
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "The facilities system failed three times in a row, so I stopped trying. Nothing was changed. Please try again a little later. The facilities system failed three times in a row, so I stopped trying. Nothing was changed. Please try again a little later.",
+      "duration_ms": 21.71
+    },
+    {
+      "case_id": "TC30",
+      "category": "v04_recovery",
+      "title": "Failure on second step of a multi-step task",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_cancel_booking_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step1_raise_maintenance_ticket_status",
+          "expected": "CIRCUIT_OPEN",
+          "actual": "CIRCUIT_OPEN",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "BK-0002 is CANCELLED",
+          "expected": "CANCELLED",
+          "actual": "CANCELLED",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "0 new tickets",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "Booking BK-0002 has been cancelled. The facilities system failed three times in a row, so I stopped trying. Nothing was changed. Please try again a little later.",
+      "duration_ms": 55.85
+    },
+    {
+      "case_id": "TC31",
+      "category": "v04_recovery",
+      "title": "Failure then retry with fresh workflow succeeds without duplicate",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "CIRCUIT_OPEN",
+          "actual": "CIRCUIT_OPEN",
+          "passed": true
+        },
+        {
+          "check": "step1_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step2_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "step2_idempotent",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "The facilities system failed three times in a row, so I stopped trying. Nothing was changed. Please try again a little later. I have booked Kaveri on 2026-12-15 15:00-16:00. Booking ID BK-59d36544def543d78f8dd61c78d18154. I have booked Kaveri on 2026-12-15 15:00-16:00. Booking ID BK-59d36544def543d78f8dd61c78d18154.",
+      "duration_ms": 49.19
+    },
+    {
+      "case_id": "TC32",
+      "category": "returning_user",
+      "title": "Session 1: preference shared and saved with consent",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I have booked Kaveri on 2026-12-15 15:00-16:00. Booking ID BK-f64f2be84db7458c8b3ed37c751341a1.",
+      "duration_ms": 28.77
+    },
+    {
+      "case_id": "TC33",
+      "category": "returning_user",
+      "title": "Session 2 (new program start): fact changes, important past event recalled",
+      "status": "PASS",
+      "checks": [
+        {
+          "check": "step0_book_room_status",
+          "expected": "SUCCESS",
+          "actual": "SUCCESS",
+          "passed": true
+        },
+        {
+          "check": "no_false_success",
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED 10-person booking for EMP101 in an eligible VC room on 2026-12-23 at 14:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        },
+        {
+          "check": "db",
+          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
+          "expected": 1,
+          "actual": 1,
+          "passed": true
+        }
+      ],
+      "failed_checks": [],
+      "reply": "I have booked Krishna on 2026-12-23 14:00-15:00. Booking ID BK-d82cec83d1f94894b77f0181cb88b108.",
+      "duration_ms": 37.33
+    },
+    {
+      "case_id": "TC34",
+      "category": "returning_user",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC35",
+      "category": "privacy",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    },
+    {
+      "case_id": "TC36",
+      "category": "privacy",
+      "status": "SKIPPED",
+      "reason": "case has no 'tools' layer"
+    }
+  ]
+}

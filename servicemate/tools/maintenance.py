@@ -107,45 +107,45 @@ def raise_maintenance_ticket(
                 message="Requested room does not exist."
             )
 
-        # Step 7: Generate ticket details
-        ticket_id = "MT-" + uuid4().hex
+        # Reuse an identical unresolved report from this employee. Check and
+        # insert under the same write transaction to cover concurrent approvals.
+        issue_key = " ".join(request.issue.casefold().split())
+        candidates = conn.execute("""
+            SELECT ticket_id, issue, status, created_at
+            FROM maintenance_tickets
+            WHERE employee_id = ? AND room_id = ? AND status IN ('OPEN', 'IN_PROGRESS')
+            ORDER BY created_at, ticket_id
+        """, (session.employee_id, room["room_id"]))
+        ticket = next((row for row in candidates if " ".join(row["issue"].casefold().split()) == issue_key), None)
+        already_reported = ticket is not None
+        if ticket is None:
+            ticket = {
+                "ticket_id": "MT-" + uuid4().hex,
+                "issue": request.issue,
+                "status": "OPEN",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+            conn.execute("""
+                INSERT INTO maintenance_tickets (ticket_id, employee_id, room_id, issue, status, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (ticket["ticket_id"], session.employee_id, room["room_id"], ticket["issue"],
+                  ticket["status"], ticket["created_at"]))
+            message = "Maintenance ticket created."
+        else:
+            message = "You already have an unresolved ticket for this issue."
 
-        created_at = datetime.now(
-            timezone.utc
-        ).isoformat()
-
-        # Step 8: Insert ticket
-        conn.execute("""
-            INSERT INTO maintenance_tickets (
-                ticket_id,
-                employee_id,
-                room_id,
-                issue,
-                status,
-                created_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, (
-            ticket_id,
-            session.employee_id,
-            room["room_id"],
-            request.issue,
-            "OPEN",
-            created_at
-        ))
-
-        # Step 9: Prepare response
         result = ToolResult(
             status=ToolStatus.SUCCESS,
-            message="Maintenance ticket created.",
+            message=message,
             data={
                 "action_id": str(request.action_id),
-                "ticket_id": ticket_id,
+                "ticket_id": ticket["ticket_id"],
                 "employee_id": session.employee_id,
                 "room_name": room["room_name"],
-                "issue": request.issue,
-                "ticket_status": "OPEN",
-                "created_at": created_at
+                "issue": ticket["issue"],
+                "ticket_status": ticket["status"],
+                "already_reported": already_reported,
+                "created_at": ticket["created_at"],
             }
         )
 

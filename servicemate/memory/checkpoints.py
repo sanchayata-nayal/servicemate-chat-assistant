@@ -78,7 +78,7 @@ def checkpoint_trace(db_path: str | Path, employee_id: str, conversation_id: str
         saver.conn.close()
 
 
-def scrub_value(obj: Any, key: str, patterns: list[re.Pattern]) -> tuple[Any, int]:
+def scrub_value(obj: Any, key: str, value: str, patterns: list[re.Pattern]) -> tuple[Any, int]:
     """Remove a preference from nested state and return the number of matches."""
     from servicemate.memory.long_term import scrub_text
 
@@ -88,27 +88,29 @@ def scrub_value(obj: Any, key: str, patterns: list[re.Pattern]) -> tuple[Any, in
         hits = 0
         out = {}
         for k, v in obj.items():
-            if k == key:
+            if k == key and v == value:
                 hits += 1
                 continue
-            new, n = scrub_value(v, key, patterns)
+            new, n = scrub_value(v, key, value, patterns)
             out[k] = new
             hits += n
-        if out.get("key") == key and "value" in out and out["value"] != "[forgotten]":
-            out["value"] = "[forgotten]"
-            hits += 1
         return out, hits
     if isinstance(obj, (list, tuple)):
         items, hits = [], 0
         for v in obj:
-            new, n = scrub_value(v, key, patterns)
+            # A saved consent prompt for the deleted value must not be
+            # approvable later from an old chat.
+            if isinstance(v, dict) and v.get("key") == key and v.get("value") == value:
+                hits += 1
+                continue
+            new, n = scrub_value(v, key, value, patterns)
             items.append(new)
             hits += n
         return (type(obj)(items) if isinstance(obj, tuple) else items), hits
     if hasattr(obj, "model_copy") and hasattr(obj, "model_dump"):
         updates, hits = {}, 0
         for name in type(obj).model_fields:
-            new, n = scrub_value(getattr(obj, name), key, patterns)
+            new, n = scrub_value(getattr(obj, name), key, value, patterns)
             if n:
                 updates[name] = new
                 hits += n
@@ -131,8 +133,8 @@ def scrub_employee_checkpoints(db_path: str | Path, employee_id: str, key: str, 
             "FROM checkpoints WHERE thread_id LIKE ?", (like,)
         ).fetchall():
             checkpoint = serde.loads_typed((typ, blob))
-            new_cp, n1 = scrub_value(checkpoint, key, patterns)
-            new_meta, n2 = scrub_value(json.loads(meta) if meta else {}, key, patterns)
+            new_cp, n1 = scrub_value(checkpoint, key, value, patterns)
+            new_meta, n2 = scrub_value(json.loads(meta) if meta else {}, key, value, patterns)
             if n1 or n2:
                 new_typ, new_blob = serde.dumps_typed(new_cp)
                 conn.execute(
@@ -147,7 +149,7 @@ def scrub_employee_checkpoints(db_path: str | Path, employee_id: str, key: str, 
             "FROM writes WHERE thread_id LIKE ?", (like,)
         ).fetchall():
             value_obj = serde.loads_typed((typ, blob))
-            new_val, n = scrub_value(value_obj, key, patterns)
+            new_val, n = scrub_value(value_obj, key, value, patterns)
             if n:
                 new_typ, new_blob = serde.dumps_typed(new_val)
                 conn.execute(

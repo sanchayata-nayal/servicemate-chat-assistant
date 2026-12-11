@@ -54,8 +54,10 @@ def greeting(memory, employee, today):
 
 def memory_reply(memory, ctx, text, pending):
     low = text.lower().strip()
-    decision = approval(text)
-    if pending and decision is not None:
+    decision = approval(text, kind="memory")
+    if pending and decision == "mismatch":
+        return "A preference is waiting for consent. Say yes to save it or no to decline.", pending
+    if pending and decision in {"yes", "no"}:
         for item in pending:
             pref = memory.propose_preference(ctx.employee, item["key"], item["value"])
             memory.answer_consent(pref, approved=decision == "yes", today=ctx.today)

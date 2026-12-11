@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import date, time
 from pathlib import Path
 from uuid import uuid4
@@ -9,7 +10,7 @@ from servicemate.database.connection import connect
 from servicemate.desk_access import employee_for_identity
 from servicemate.desk_records import own_bookings
 from servicemate.event_log import EventLogger, read_log
-from servicemate.memory.checkpoints import list_conversations
+from servicemate.memory.checkpoints import checkpoint_text_dump, list_conversations
 from servicemate.office_policy import next_booking_day
 from servicemate.schemas.actions import BookingInput, SessionContext
 from servicemate.service import ConversationService
@@ -62,6 +63,122 @@ def test_revised_proposal_requires_a_new_yes_and_no_writes_nothing(tmp_path):
         decline = svc.handle_turn("EMP101", conversation, "No.", TODAY)
         assert decline.pending_proposal is None
         assert bookings(svc.office_db) == 200
+        svc.close()
+
+
+def test_action_specific_approval_cannot_authorize_a_different_change(tmp_path):
+    svc = ConversationService(tmp_path / "memory.db", tmp_path / "office.db", provider="mock")
+    try:
+        with frozen_clock(TODAY.isoformat()):
+            thread, _ = svc.new_visit("EMP101", TODAY)
+            proposal = svc.handle_turn("EMP101", thread, BOOKING, TODAY).pending_proposal
+            for answer in ("Yes, cancel it.", "Yes, remember that."):
+                turn = svc.handle_turn("EMP101", thread, answer, TODAY)
+                assert turn.pending_proposal == proposal
+                assert not turn.tool_calls
+                assert bookings(svc.office_db) == 200
+            assert svc.handle_turn("EMP101", thread, "Yes.", TODAY).booking_id
+            assert bookings(svc.office_db) == 201
+    finally:
+        svc.close()
+
+
+@pytest.mark.parametrize(("wording", "expected_date", "expected_start", "expected_end"), [
+    ("Book the smallest room for eight with VC on 15 December 2026 from 15:00 to 17:00 IST.",
+     "2026-12-15", "15:00", "17:00"),
+    ("Book Kaveri for 8 people on 15 December 2027 at 15:00 for 2 hours.",
+     "2027-12-15", "15:00", "17:00"),
+    ("Book Kaveri for 8 people on 2027-12-15 from 15:00-17:00 IST.",
+     "2027-12-15", "15:00", "17:00"),
+    (BOOKING, "2026-12-15", "15:00", "17:00"),
+])
+def test_offline_booking_commits_the_requested_slot(tmp_path, wording, expected_date, expected_start, expected_end):
+    svc = ConversationService(tmp_path / "memory.db", tmp_path / "office.db", provider="mock")
+    try:
+        with frozen_clock(TODAY.isoformat()):
+            thread, _ = svc.new_visit("EMP101", TODAY)
+            proposal = svc.handle_turn("EMP101", thread, wording, TODAY).pending_proposal
+            assert proposal is not None
+            done = svc.handle_turn("EMP101", thread, "Yes.", TODAY)
+            assert done.booking_id
+        with closing(connect(svc.office_db)) as conn:
+            slot = conn.execute("SELECT booking_date, start_time, end_time FROM bookings WHERE booking_id=?",
+                                (done.booking_id,)).fetchone()
+        assert tuple(slot) == (expected_date, expected_start, expected_end)
+    finally:
+        svc.close()
+
+
+def test_repeated_maintenance_report_reuses_only_the_employees_unresolved_ticket(tmp_path):
+    svc = ConversationService(tmp_path / "memory.db", tmp_path / "office.db", provider="mock")
+    issue = "The VC camera is broken in Kaveri. Please raise a maintenance ticket."
+
+    def report(employee, text):
+        thread, _ = svc.new_visit(employee, TODAY)
+        proposal = svc.handle_turn(employee, thread, text, TODAY).pending_proposal
+        assert proposal is not None
+        return svc.handle_turn(employee, thread, "Yes.", TODAY), proposal["action_id"]
+
+    try:
+        with frozen_clock(TODAY.isoformat()), closing(connect(svc.office_db)) as conn:
+            first, first_action = report("EMP101", issue)
+            duplicate, duplicate_action = report("EMP101", issue.upper().replace(" ", "  "))
+            assert first_action != duplicate_action
+            assert "already have" in duplicate.reply
+            ticket = first.reply.split("Ticket ID: ")[1].rstrip(".")
+            assert ticket in duplicate.reply
+            assert conn.execute("SELECT COUNT(*) FROM maintenance_tickets").fetchone()[0] == 4
+            other, _ = report("EMP102", issue)
+            assert ticket not in other.reply
+            with conn:
+                conn.execute("UPDATE maintenance_tickets SET status='RESOLVED' WHERE ticket_id=?", (ticket,))
+            reopened, _ = report("EMP101", issue)
+            assert ticket not in reopened.reply
+            assert conn.execute("SELECT COUNT(*) FROM maintenance_tickets").fetchone()[0] == 6
+    finally:
+        svc.close()
+
+
+@pytest.mark.parametrize(("statement", "value"), [("My team is 47.", "47"), ("My team is six.", "6")])
+def test_forgetting_team_size_scrubs_original_statement_after_restart(tmp_path, statement, value):
+    memory, office = tmp_path / "memory.db", tmp_path / "office.db"
+    svc = ConversationService(memory, office, provider="mock")
+    try:
+        thread, _ = svc.new_visit("EMP101", TODAY)
+        assert svc.handle_turn("EMP101", thread, statement, TODAY).pending_memory_consent
+        svc.handle_turn("EMP101", thread, "Yes, remember that.", TODAY)
+        assert svc.memory.get_preference("EMP101", "usual_group_size") == value
+        assert statement in checkpoint_text_dump(memory, "EMP101")
+        svc.handle_turn("EMP101", thread, "Forget my team size.", TODAY)
+    finally:
+        svc.close()
+
+    restarted = ConversationService(memory, office, provider="mock")
+    try:
+        assert restarted.memory.get_preference("EMP101", "usual_group_size") is None
+        assert statement not in checkpoint_text_dump(memory, "EMP101")
+        assert all(statement not in message["content"] for message in restarted.transcript("EMP101", thread))
+        assert f"Usual group size: {value}" not in checkpoint_text_dump(memory, "EMP101")
+    finally:
+        restarted.close()
+
+
+def test_forgetting_preferred_room_preserves_pending_booking_for_that_room(tmp_path):
+    svc = ConversationService(tmp_path / "memory.db", tmp_path / "office.db", provider="mock")
+    try:
+        with frozen_clock(TODAY.isoformat()):
+            preferences, _ = svc.new_visit("EMP101", TODAY)
+            booking, _ = svc.new_visit("EMP101", TODAY)
+            svc.handle_turn("EMP101", preferences, "I prefer Kaveri.", TODAY)
+            svc.handle_turn("EMP101", preferences, "Yes.", TODAY)
+            original = svc.handle_turn("EMP101", booking, BOOKING, TODAY).pending_proposal
+            assert original["room_name"] == "Kaveri"
+            svc.handle_turn("EMP101", preferences, "Forget my preferred room.", TODAY)
+            assert "I prefer Kaveri" not in checkpoint_text_dump(svc.memory_db, "EMP101")
+            assert not svc.memory.get_preferences("EMP101")
+            assert svc.pending_proposal("EMP101", booking) == original
+            assert svc.handle_turn("EMP101", booking, "Yes.", TODAY).booking_id
+    finally:
         svc.close()
 
 

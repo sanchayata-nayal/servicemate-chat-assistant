@@ -172,13 +172,19 @@ def build_graph(service):
         items = state["proposals"]
         answer = interrupt({"proposals": items})
         text = answer["text"].strip()
-        decision = approval(text)
+        kind = items[0]["kind"] if len(items) == 1 else "batch"
+        decision = approval(text, kind=kind)
         messages = _with_message(state, "user", text)
         if decision == "yes":
-            return {"messages": messages, "next_node": "execute"}
+            return {"messages": messages, "today": answer["today"], "next_node": "execute"}
         if decision == "no":
             return _reply({**state, "messages": messages}, "I left everything unchanged.",
                           proposals=[], workflow={}, parsed={}, next_node="end")
+        if decision == "mismatch":
+            return _reply(
+                {**state, "messages": messages}, "Please review the pending action.\n\n" + approval_prompt(items),
+                parsed={}, next_node="confirm", workflow={**state["workflow"], "calls": []},
+            )
         ctx = context({**state, "today": answer["today"]})
         if recalled := recall_booking(service.memory, ctx, text):
             return _reply({**state, "messages": messages}, recalled, parsed={}, next_node="confirm",

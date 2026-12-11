@@ -1,0 +1,13 @@
+Assistant: Hello. I can find or book a room, cancel one of your bookings, or raise a maintenance ticket.
+Conversation ID: 29da0e97662c4b909d9f6f08b42f5247
+Run log: logs\local\R20261211T175307-41ebf8-cli.jsonl
+You: Assistant: - Book Kaveri on 2026-12-15 at 15:00 IST for 2 h for 8 people
+Do you confirm this action? Say yes or no.
+You: Assistant: Please review the pending action.
+
+- Book Kaveri on 2026-12-15 at 15:00 IST for 2 h for 8 people
+Do you confirm this action? Say yes or no.
+You: Assistant: Booked Kaveri. Booking ID: BK-55e82e55234f47d8bd04708f5c9d858f.
+You: Assistant: There is no pending proposal to approve.
+You: 
+[('2026-12-15', '15:00', '17:00', 8)] total bookings 201

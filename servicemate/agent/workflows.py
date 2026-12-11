@@ -250,9 +250,14 @@ def execute_write(context, item):
 
 def write_reply(kind, result):
     if result.status != ToolStatus.SUCCESS:
+        if result.status == ToolStatus.CIRCUIT_OPEN:
+            action = {"booking": "book the room", "cancel": "cancel the booking",
+                      "maintenance": "file the maintenance ticket"}[kind]
+            return f"I couldn't {action} because the facilities system is unavailable. Please try again."
         return error_reply(result)
     if kind == "booking":
         return f"Booked {result.data['room_name']}. Booking ID: {result.data['booking_id']}."
     if kind == "cancel":
         return f"Booking {result.data['booking_id']} was cancelled successfully."
-    return f"Ticket created. Ticket ID: {result.data['ticket_id']}."
+    message = result.message if result.data.get("already_reported") else "Ticket created."
+    return f"{message} Ticket ID: {result.data['ticket_id']}."

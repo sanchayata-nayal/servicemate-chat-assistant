@@ -1,14 +1,15 @@
 """N06 - evaluator: the database decides, not the wording of the reply."""
 import sqlite3
+from contextlib import closing
 from uuid import uuid4
 
 import pytest
 
 from evaluation import run as runner
 from evaluation.clock import frozen_clock
-from evaluation.scoring import claims_success, false_success
+from evaluation.scoring import check_turn, claims_success, false_success
 from servicemate.database.loader import load_csv_dir
-from servicemate.event_log import EventLogger, verify_log
+from servicemate.event_log import EventLogger, read_log, verify_log
 from servicemate.schemas.actions import BookingInput, SessionContext, ToolStatus
 from servicemate.tools.booking import book_room
 from servicemate.tools.confirmation import record_confirmed_booking
@@ -54,11 +55,12 @@ def test_later_success_claim_cannot_reuse_an_earlier_receipt(tmp_path):
         session = SessionContext(employee_id="EMP101")
         record_confirmed_booking(request, session, db)
         assert book_room(request, session, db).status == ToolStatus.SUCCESS
+    booking = {"name": "book_room", "status": "SUCCESS", "action_id": str(request.action_id)}
+    assert false_success("Booked Kaveri. Your maintenance ticket is open.", [booking], db)
+    assert false_success("Booked Kaveri. Booking ID BK-wrong.", [booking], db)
 
     responses = iter([
-        {"reply": "Booked Kaveri.", "tool_calls": [
-            {"name": "book_room", "status": "SUCCESS", "action_id": str(request.action_id)},
-        ]},
+        {"reply": "Booked Kaveri.", "tool_calls": [booking]},
         {"reply": "Booked a second room too.", "tool_calls": []},
     ])
 
@@ -106,7 +108,62 @@ def test_false_success_needs_receipt(tmp_path):
     db = tmp_path / "s.db"
     load_csv_dir(runner.PROJECT_ROOT / "data", db)
     assert false_success("I have booked Kaveri.", [], db)
+    assert false_success("Your maintenance ticket is open.", [], db)
     assert not false_success("Nothing was booked.", [], db)
+
+
+def test_missing_parse_and_missing_tool_outcome_are_failed_expectations():
+    wanted = {"intent": "check_availability", "ask_for": ["booking_date"],
+              "tool_outcomes": [{"name": "check_availability", "status": "CIRCUIT_OPEN", "attempts": 3}]}
+    checks = check_turn(wanted, {"reply": "Please rephrase.", "parsed": {}, "tool_calls": []})
+    assert {c["check"] for c in checks if not c["passed"]} == {"intent", "ask_for", "tool_outcomes"}
+
+
+AGENT = "servicemate.agent.eval_adapter:AgentAdapter"
+
+
+def test_conversation_circuit_and_partial_failure_are_actually_exercised(monkeypatch):
+    monkeypatch.setenv("SERVICEMATE_PROVIDER", "mock")
+    monkeypatch.setenv("SERVICEMATE_MODE", "react")
+    summary, results, log, _ = runner.run(adapter_spec=AGENT, case_filter={"TC29", "TC30"})
+    assert summary["pass"] == 2
+    checks = {(r["case_id"], c["check"]): c for r in results for c in r["checks"]}
+    assert checks["TC29", "turn0_tool_outcomes"]["actual"] == [
+        {"name": "check_availability", "status": "CIRCUIT_OPEN", "attempts": 3}
+    ]
+    assert checks["TC30", "turn1_partial_success"]["passed"]
+    assert "couldn't file the maintenance ticket" in results[1]["reply"]
+    events = [e for e in read_log(log) if e.get("case_id") == "TC29" and e["event"] == "tool_attempt"]
+    assert [e["attempt"] for e in events if e["data"]["reliability_event"] == "ATTEMPT"] == [1, 2, 3]
+
+
+@pytest.mark.parametrize("rate, cutoffs", [(0.0, 0), (1.0, 1)])
+def test_random_agent_scores_observed_cutoff_and_skips_scripted_fault_cases(monkeypatch, rate, cutoffs):
+    monkeypatch.setenv("SERVICEMATE_PROVIDER", "mock")
+    summary, results, _, _ = runner.run(adapter_spec=AGENT, case_filter={"TC12", "TC28", "TC30"},
+                                        failure_mode="random", failure_rate=rate)
+    assert summary["pass"] == 1 and summary["fail"] == 0 and summary["skipped"] == 2
+    assert summary["random_cutoffs"] == cutoffs
+    assert results[0]["random_cutoff"] is bool(cutoffs)
+    assert all("scripted-failure case" in r["reason"] for r in results[1:])
+
+
+def test_random_cutoff_cannot_hide_an_unreceipted_database_change(tmp_path):
+    db = tmp_path / "office.db"
+    load_csv_dir(runner.PROJECT_ROOT / "data", db)
+
+    class SilentWriteAgent(FakeBookingAgent):
+        def send(self, text):
+            with closing(sqlite3.connect(db)) as conn, conn:
+                conn.execute("UPDATE bookings SET status='CANCELLED' WHERE booking_id='BK-0002'")
+            return {"reply": "The facilities system is unavailable.",
+                    "tool_calls": [{"name": "check_availability", "status": "CIRCUIT_OPEN", "attempts": 3}]}
+
+    case = {"case_id": "silent-write", "employee_id": "EMP101", "session_date": "2026-12-14",
+            "turns": [{"user": "Is Kaveri available?"}]}
+    checks, _ = runner.run_agent_case(SilentWriteAgent(), case, db, EventLogger(tmp_path / "cutoff.jsonl"),
+                                      strict=False)
+    assert [check["check"] for check in checks if not check["passed"]] == ["outage_writes"]
 
 
 def test_frozen_clock_moves_session_date():

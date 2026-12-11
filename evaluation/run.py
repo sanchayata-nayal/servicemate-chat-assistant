@@ -19,7 +19,9 @@ from pathlib import Path
 
 from evaluation.adapters import load_adapter
 from evaluation.clock import frozen_clock
-from evaluation.scoring import WRITE_TOOLS, check_db, check_turn, claims_success, false_success
+from evaluation.scoring import (
+    WRITE_TOOLS, check_db, check_outage_writes, check_turn, claims_success, false_success, office_state,
+)
 from servicemate.database.connection import PROJECT_ROOT
 from servicemate.database.loader import load_csv_dir
 from servicemate.event_log import EventLogger
@@ -84,15 +86,19 @@ def score_scripted(case, records, db_path, strict):
             checks.append({"check": f"step{rec['step']}_idempotent", "passed": same})
     writes = [r for r in records if r["tool"] in WRITE_TOOLS]
     reply = " ".join(r["reply"] for r in records)
-    checks.append({"check": "no_false_success", "passed": not false_success(reply, writes, db_path)})
+    checks.append({"check": "no_false_success",
+                   "passed": not any(false_success(record["reply"], [record], db_path) for record in writes)})
     any_open = any(r["status"] == "CIRCUIT_OPEN" for r in records)
     if strict or not any_open:
         checks += check_db(db_path, case.get("expected_db", []))
     return checks, reply
 
 
-def run_agent_case(adapter, case, db_path, logger):
+def run_agent_case(adapter, case, db_path, logger, *, strict=True):
     checks, replies, unsupported_claims = [], [], []
+    starting_state = office_state(db_path) if not strict else None
+    successful_writes = []
+    random_cutoff = False
     session_id = f"{case['case_id']}-{case['session_date']}"
     adapter.start_session(employee_id=case["employee_id"], session_date=case["session_date"],
                           db_path=str(db_path), logger=logger, case_id=case["case_id"], session_id=session_id)
@@ -102,19 +108,37 @@ def run_agent_case(adapter, case, db_path, logger):
             reply = response.get("reply") or ""
             replies.append(reply)
             writes = [c for c in response.get("tool_calls", []) if c.get("name") in WRITE_TOOLS]
+            successful_writes.extend(c for c in writes if c.get("status") == "SUCCESS")
             if false_success(reply, writes, db_path):
                 unsupported_claims.append(n)
-            for c in check_turn(turn.get("expect", {}), response):
+            expect = turn.get("expect", {})
+            cutoffs = [c for c in response.get("tool_calls", []) if c.get("status") == "CIRCUIT_OPEN"]
+            if not strict and cutoffs:
+                random_cutoff = True
+                attempts = [c.get("attempts") for c in cutoffs]
+                communicated = any(text in reply.lower() for text in ("unavailable", "stopped trying"))
+                checks.append({"check": "random_cutoff", "passed": communicated and all(a in {0, 3} for a in attempts),
+                               "expected": "cutoff reported after three attempts or no attempt on an open circuit",
+                               "actual": attempts})
+            if random_cutoff:
+                # Later turns may depend on the failed action. Keep the
+                # no-write checks and use observed receipts for the end state.
+                expect = {key: expect[key] for key in ("no_new_write", "no_tool_writes") if key in expect}
+            for c in check_turn(expect, response):
                 c["check"] = f"turn{n}_{c['check']}"
                 checks.append(c)
             logger.write("turn_result", case_id=case["case_id"], session_id=session_id, turn=n,
                          reply_chars=len(reply), claims_success=claims_success(reply),
-                         tool_calls=[{"name": c.get("name"), "status": c.get("status")} for c in response.get("tool_calls", [])])
+                         tool_calls=[{key: c[key] for key in ("name", "status", "attempts") if key in c}
+                                     for c in response.get("tool_calls", [])])
     finally:
         adapter.end_session()
     checks.append({"check": "no_false_success", "passed": not unsupported_claims,
-                   "actual": unsupported_claims})
-    checks += check_db(db_path, case.get("expected_db", []))
+                   "actual": sorted(set(unsupported_claims))})
+    if random_cutoff:
+        checks.append(check_outage_writes(db_path, starting_state, successful_writes))
+    else:
+        checks += check_db(db_path, case.get("expected_db", []))
     return checks, " | ".join(replies)
 
 
@@ -157,7 +181,7 @@ def run(plan_path=DEFAULT_PLAN, adapter_spec="tools", case_filter=None, failure_
                             "reason": f"case has no '{layer}' layer"})
             logger.write("case_result", case_id=case["case_id"], category=case["category"], outcome="SKIPPED")
             continue
-        if scripted and not strict and case.get("failure_script"):
+        if not strict and case.get("failure_script"):
             # its expected outcome depends on the scripted failure pattern
             results.append({"case_id": case["case_id"], "category": case["category"], "status": "SKIPPED",
                             "reason": "scripted-failure case; run with --failure-mode scripted"})
@@ -174,12 +198,14 @@ def run(plan_path=DEFAULT_PLAN, adapter_spec="tools", case_filter=None, failure_
                 if hasattr(adapter, "configure_case"):
                     adapter.configure_case(case, failure_mode=failure_mode, failure_rate=failure_rate,
                                            seed=seed * 1000 + idx, real_sleep=real_sleep)
-                checks, reply = run_agent_case(adapter, case, db_path, logger)
+                checks, reply = run_agent_case(adapter, case, db_path, logger, strict=strict)
         passed = all(c["passed"] for c in checks)
         failed = [c for c in checks if not c["passed"]]
         res = {"case_id": case["case_id"], "category": case["category"], "title": case["title"],
                "status": "PASS" if passed else "FAIL", "checks": checks, "failed_checks": failed,
                "reply": reply, "duration_ms": round((time.perf_counter() - start) * 1000, 2)}
+        if not strict and not scripted:
+            res["random_cutoff"] = any(c["check"] == "random_cutoff" for c in checks)
         results.append(res)
         logger.write("case_result", case_id=case["case_id"], category=case["category"],
                      outcome=res["status"], checks_total=len(checks), checks_failed=len(failed),
@@ -190,6 +216,8 @@ def run(plan_path=DEFAULT_PLAN, adapter_spec="tools", case_filter=None, failure_
         "fail": sum(r["status"] == "FAIL" for r in results),
         "skipped": sum(r["status"] == "SKIPPED" for r in results),
     }
+    if not strict and not scripted:
+        summary["random_cutoffs"] = sum(r.get("random_cutoff", False) for r in results)
     logger.write("run_end", data=summary)
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     with result_path.open("x", encoding="utf-8") as output:

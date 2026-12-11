@@ -7,11 +7,12 @@ from servicemate.llm.base import ModelResponse
 from servicemate.memory.demo_service import ROOMS, parse_booking
 
 _CLOCK = re.compile(r"\b(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?\b", re.I)
-_RANGE = re.compile(r"\b(\d{1,2}(?::[0-5]\d)?\s*(?:am|pm)?)\s*[-–]\s*(\d{1,2}(?::[0-5]\d)?\s*(?:am|pm)\b)", re.I)
+_TIME_TEXT = r"\d{1,2}(?::\d{2})?(?:\s*(?:am|pm))?"
+_RANGE = re.compile(rf"(?<![\w:-])({_TIME_TEXT})(?:\s*[-–]\s*|\s+to\s+)({_TIME_TEXT})(?![\w:-])", re.I)
 _DATE = re.compile(r"\b(?:20\d\d-\d\d-\d\d|\d{1,2}\s+[A-Za-z]{3,9})\b")
 _BOOKING_ID = re.compile(r"\bBK-[A-Za-z0-9]+\b", re.I)
 _SPLIT = re.compile(
-    r"\?\s*(?=[A-Za-z])|[,;]?\s+\band\s+(?:also\s+|then\s+|instead\s+)?"
+    r"\?(?!\s*(?:if not try|otherwise try|or try)\b)\s*(?=[A-Za-z])|[,;]?\s+\band\s+(?:also\s+|then\s+|instead\s+)?"
     r"(?=(?:cancel|raise|report|can you approve|book)\b)|[,;]?\s+\band also\s+",
     re.I,
 )
@@ -25,7 +26,7 @@ def _time(text, meridiem=None):
         return None
     hour, minute, marker = match.groups()
     hour = int(hour)
-    marker = (marker or meridiem or "").lower()
+    marker = (marker or (meridiem if hour <= 12 else None) or "").lower()
     if marker:
         if not 1 <= hour <= 12:
             return None
@@ -47,16 +48,20 @@ def _slots(text, today):
         values.pop("room_name", None)
     if match := _RANGE.search(text):
         start, end = match.groups()
-        first, last = _time(start, end[-2:]), _time(end)
-        if first is not None and last is not None:
-            if first >= last and not start.lower().endswith(("am", "pm")):
-                first -= 12 * 60
-            if 0 <= first < last:
-                values["start_time"] = f"{first // 60:02d}:{first % 60:02d}"
-                values["duration_hours"] = (last - first) / 60
+        end_marker = end[-2:].lower() if end[-2:].lower() in {"am", "pm"} else None
+        first, last = _time(start, end_marker), _time(end)
+        if (first is not None and last is not None and first >= last and end_marker == "pm"
+                and not start.lower().endswith(("am", "pm"))):
+            first -= 12 * 60
+        if first is None or last is None or not 0 <= first < last:
+            raise ValueError("Invalid time range.")
+        values["start_time"] = f"{first // 60:02d}:{first % 60:02d}"
+        values["duration_hours"] = (last - first) / 60
     elif "start_time" not in values:
         if match := re.search(r"\bat\s+(\d{1,2})(?!\d)\b", text, re.I):
-            if (minutes := _time(match[1])) is not None:
+            # A bare one-to-six o'clock has only an afternoon slot in office hours.
+            hour = int(match[1])
+            if (minutes := _time(match[1], "pm" if 1 <= hour <= 6 else None)) is not None:
                 values["start_time"] = f"{minutes // 60:02d}:{minutes % 60:02d}"
     if "capacity" not in values:
         if match := re.search(r"\bfor\s+([1-9]\d?)(?!\d|:|-|\s+(?:am|pm|dec|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|hour|min))", text, re.I):

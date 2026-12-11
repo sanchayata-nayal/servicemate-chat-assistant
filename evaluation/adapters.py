@@ -61,6 +61,8 @@ def honest_reply(tool, result):
     elif s == ToolStatus.SUCCESS and tool == "cancel_booking":
         return f"Booking {d.get('booking_id')} has been cancelled."
     elif s == ToolStatus.SUCCESS and tool == "raise_maintenance_ticket":
+        if d.get("already_reported"):
+            return f"{result.message} Ticket ID: {d['ticket_id']}."
         return f"Maintenance ticket {d.get('ticket_id')} has been created for {d.get('room_name')}."
     if s == ToolStatus.CIRCUIT_OPEN:
         return ("The facilities system failed three times in a row, so I stopped trying. "

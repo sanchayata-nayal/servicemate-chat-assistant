@@ -1,0 +1,198 @@
+{
+  "today": "2026-12-06",
+  "k": 3,
+  "queries": 8,
+  "summary": {
+    "recency": {
+      "hit@1": 0.125,
+      "hit@3": 0.375,
+      "mrr": 0.229,
+      "avg_context_tokens": 53.0
+    },
+    "relevance": {
+      "hit@1": 1.0,
+      "hit@3": 1.0,
+      "mrr": 1.0,
+      "avg_context_tokens": 21.1
+    }
+  },
+  "rows": [
+    {
+      "strategy": "recency",
+      "query": "Book the same room as our design review",
+      "expected": "Booked Kaveri for the monthly design review (6 people, video conferencing), 10:00-11:00",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": null,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "recency",
+      "query": "Is the Hampi projector I reported fixed?",
+      "expected": "Reported a flickering projector in Hampi (ticket TKT-3011)",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": null,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "recency",
+      "query": "I need the whiteboard room again for sprint planning",
+      "expected": "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": 3,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "recency",
+      "query": "What happened with the all-hands booking?",
+      "expected": "Cancelled the Sahyadri all-hands booking after it moved online",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": null,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "recency",
+      "query": "Set up another QA sync like last time",
+      "expected": "Booked Nilgiri for a QA sync with the automation team, 11:00-11:30",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": null,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "recency",
+      "query": "Book a small room for a vendor call",
+      "expected": "Booked Narmada for a quick vendor call, 16:00-16:30",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": 2,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "recency",
+      "query": "Any news on the cold AC complaint?",
+      "expected": "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "recency",
+      "query": "Book a small room for a 1:1 with a new joiner",
+      "expected": "Booked Narmada for a 1:1 with a new joiner, 15:00-15:30",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+        "Booked Narmada for a quick vendor call, 16:00-16:30",
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": null,
+      "context_tokens": 53
+    },
+    {
+      "strategy": "relevance",
+      "query": "Book the same room as our design review",
+      "expected": "Booked Kaveri for the monthly design review (6 people, video conferencing), 10:00-11:00",
+      "retrieved": [
+        "Booked Kaveri for the monthly design review (6 people, video conferencing), 10:00-11:00"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 25
+    },
+    {
+      "strategy": "relevance",
+      "query": "Is the Hampi projector I reported fixed?",
+      "expected": "Reported a flickering projector in Hampi (ticket TKT-3011)",
+      "retrieved": [
+        "Reported a flickering projector in Hampi (ticket TKT-3011)",
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 36
+    },
+    {
+      "strategy": "relevance",
+      "query": "I need the whiteboard room again for sprint planning",
+      "expected": "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00",
+      "retrieved": [
+        "Booked Kabini (whiteboard) for sprint planning, 14:00-15:00"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 18
+    },
+    {
+      "strategy": "relevance",
+      "query": "What happened with the all-hands booking?",
+      "expected": "Cancelled the Sahyadri all-hands booking after it moved online",
+      "retrieved": [
+        "Cancelled the Sahyadri all-hands booking after it moved online"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 19
+    },
+    {
+      "strategy": "relevance",
+      "query": "Set up another QA sync like last time",
+      "expected": "Booked Nilgiri for a QA sync with the automation team, 11:00-11:30",
+      "retrieved": [
+        "Booked Nilgiri for a QA sync with the automation team, 11:00-11:30"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 20
+    },
+    {
+      "strategy": "relevance",
+      "query": "Book a small room for a vendor call",
+      "expected": "Booked Narmada for a quick vendor call, 16:00-16:30",
+      "retrieved": [
+        "Booked Narmada for a quick vendor call, 16:00-16:30"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 16
+    },
+    {
+      "strategy": "relevance",
+      "query": "Any news on the cold AC complaint?",
+      "expected": "Reported that the Kaveri AC was too cold (ticket TKT-3044)",
+      "retrieved": [
+        "Reported that the Kaveri AC was too cold (ticket TKT-3044)"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 18
+    },
+    {
+      "strategy": "relevance",
+      "query": "Book a small room for a 1:1 with a new joiner",
+      "expected": "Booked Narmada for a 1:1 with a new joiner, 15:00-15:30",
+      "retrieved": [
+        "Booked Narmada for a 1:1 with a new joiner, 15:00-15:30"
+      ],
+      "rank_of_expected": 1,
+      "context_tokens": 17
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+2-policy-turns-compact: 5/5 proposal fields, 1 new booking(s)
+2-policy-turns-full_history: 5/5 proposal fields, 1 new booking(s)
+40-policy-turns-compact: 5/5 proposal fields, 1 new booking(s)
+40-policy-turns-full_history: 0/5 proposal fields, 0 new booking(s)

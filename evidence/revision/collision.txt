@@ -1,0 +1,2 @@
+fixed: 0 new booking, 2 turns
+react: 1 new booking, 3 turns

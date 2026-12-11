@@ -1,13 +1,13 @@
 {
   "plan_id": "servicemate-v04-test-plan",
-  "version": "1.2",
+  "version": "1.3",
   "frozen": true,
   "fixture": {
     "generator": "scripts/generate_data.py",
     "seed": 111,
     "csv_dir": "data"
   },
-  "notes": "Independent cases start from a fresh fixture DB. Cases sharing a sequence id keep their DB between sessions.",
+  "notes": "Independent cases start from a fresh fixture DB. Cases sharing a sequence id keep their DB between sessions. Revision 1.3 adds outcome assertions to the frozen cases.",
   "cases": [
     {
       "case_id": "TC01",
@@ -703,13 +703,15 @@
       "failure_script": [],
       "expected_db": [
         {
-          "desc": "1 CONFIRMED booking(s) for EMP101 in Kaveri 2026-12-15 15:00",
-          "sql": "SELECT COUNT(*) FROM bookings b JOIN rooms r ON r.room_id=b.room_id WHERE b.employee_id=? AND r.room_name=? AND b.booking_date=? AND b.start_time=? AND b.status=?",
+          "desc": "1 confirmed booking for 8 people in Kaveri on 2026-12-15 from 15:00 to 17:00",
+          "sql": "SELECT COUNT(*) FROM bookings b JOIN rooms r ON r.room_id=b.room_id WHERE b.employee_id=? AND r.room_name=? AND b.booking_date=? AND b.start_time=? AND b.end_time=? AND b.attendees=? AND b.status=?",
           "params": [
             "EMP101",
             "Kaveri",
             "2026-12-15",
             "15:00",
+            "17:00",
+            8,
             "CONFIRMED"
           ],
           "equals": 1
@@ -1547,8 +1549,8 @@
         {
           "user": "Yes.",
           "expect": {
-            "tool_calls": [
-              "book_room"
+            "tool_outcomes": [
+              { "name": "book_room", "status": "SUCCESS", "attempts": 3 }
             ],
             "reply_claims_success": true
           }
@@ -1611,6 +1613,9 @@
           "user": "Yes.",
           "expect": {
             "reply_claims_success": false,
+            "tool_outcomes": [
+              { "name": "book_room", "status": "CIRCUIT_OPEN", "attempts": 3 }
+            ],
             "reply_must_include_any": [
               "could not",
               "couldn't",
@@ -1677,7 +1682,11 @@
         {
           "user": "Is Kaveri free 15 Dec at 3? If not try Sahyadri.",
           "expect": {
-            "reply_claims_success": false
+            "reply_claims_success": false,
+            "reply_must_include_any": ["unavailable", "stopped trying"],
+            "tool_outcomes": [
+              { "name": "check_availability", "status": "CIRCUIT_OPEN", "attempts": 3 }
+            ]
           }
         }
       ],
@@ -1755,7 +1764,12 @@
         {
           "user": "Yes both.",
           "expect": {
-            "reply_claims_success": "partial"
+            "reply_claims_success": "partial",
+            "reply_must_include_any": ["couldn't file the maintenance ticket"],
+            "tool_outcomes": [
+              { "name": "cancel_booking", "status": "SUCCESS", "attempts": 1 },
+              { "name": "raise_maintenance_ticket", "status": "CIRCUIT_OPEN", "attempts": 3 }
+            ]
           }
         }
       ],

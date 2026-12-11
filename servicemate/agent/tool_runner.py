@@ -90,7 +90,7 @@ class ToolRunner:
         self.cursor += attempts if eligible else 0
         trace = self.workflow.trace[trace_start:]
         action_id = str(action_id) if action_id else None
-        self.calls.append({"name": name, "status": result.status.value, "action_id": action_id})
+        self.calls.append({"name": name, "status": result.status.value, "action_id": action_id, "attempts": attempts})
         if self.logger:
             self.logger.tool_call(
                 name=name, outcome=result.status.value,
